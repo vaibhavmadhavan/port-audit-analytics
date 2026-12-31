@@ -6,7 +6,9 @@ from collections.abc import Sequence
 from decimal import Decimal
 
 from auditpulse import __version__
-from auditpulse.config import PORT
+from auditpulse.build import build
+from auditpulse.clean.payments import DataError
+from auditpulse.config import DATASETS, PORT
 from auditpulse.source import checkbook_la
 
 
@@ -22,6 +24,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="fetch a new snapshot and keep the current one under a dated name",
     )
     download.set_defaults(run=run_download)
+
+    build_command = commands.add_parser("build", help="clean the data and create the database")
+    build_command.add_argument("--dataset", choices=DATASETS, default=PORT.name)
+    build_command.set_defaults(run=run_build)
     return parser
 
 
@@ -33,6 +39,18 @@ def run_download(args: argparse.Namespace) -> int:
         return 1
     print(f"Saved {record['row_count']:,} lines worth ${Decimal(record['total']):,}.")
     print("Every fiscal year matches the source.")
+    return 0
+
+
+def run_build(args: argparse.Namespace) -> int:
+    dataset = DATASETS[args.dataset]
+    print(f"Building the {dataset.name} database.")
+    try:
+        build(dataset)
+    except DataError as error:
+        print(f"Build stopped: {error}", file=sys.stderr)
+        return 1
+    print(f"Saved {dataset.database}")
     return 0
 
 

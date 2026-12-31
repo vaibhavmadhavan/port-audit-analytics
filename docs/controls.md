@@ -15,7 +15,7 @@ Flagged records are called **items to review**. The data can't show that anythin
 | CT006 | Invoices after an agreement ended | Phase 3 | Phase 3 |
 | CT010 | Spending above an agreement's maximum | Phase 3 | Phase 3 |
 
-That is about 830 items from the first five controls. The counts come from draft rules on the 30 December 2026 snapshot, using the port's main system only and leaving out extra identical rows. Expect them to shift as cleaning improves. The value is the amount to look at, not money lost.
+That is about 830 items from the first five controls. The counts come from draft rules on the 30 December 2026 snapshot, using the port's main system only. Those drafts left out identical lines, which the cleaned data now keeps, so expect the counts to shift when each control is built. The value is the amount to look at, not money lost.
 
 ## What every control returns
 
@@ -34,11 +34,12 @@ Each control has a base severity of LOW, MEDIUM or HIGH. It goes up one level at
 ## CT001 Possible duplicate payments
 
 - **Risk:** the same work is paid for twice.
-- **Exact match:** the same vendor, cleaned invoice number and amount appear in more than one payment, and none of them was cancelled. **Base severity:** HIGH.
+- **Exact match:** the same vendor, cleaned invoice number and amount appear in more than one payment, and none of them was cancelled. A cancelled payment is one that nets to zero, because the source's own label is unreliable. **Base severity:** HIGH.
 - **Similar:** a vendor has exactly two invoices for the same total of $1,000 or more, with different numbers and dates no more than 7 days apart. **Base severity:** MEDIUM.
 - **Flags:** the later payment or invoice. **Amount:** the repeated amount.
 - **Boundary:** 7 days apart is flagged and 8 isn't. $1,000.00 is flagged and $999.99 isn't.
 - **Why "exactly two":** regular fees repeat many times. Without this rule, the similar match gives about 1,000 items.
+- **To decide when building it:** 70 old payments were posted twice under the same payment ID, with no reversal. This rule doesn't cover them, because it compares different payments.
 - **Near miss:** a payment that was cancelled and issued again.
 - **Could be explained by:** separate jobs at the same price, shown in the descriptions.
 
@@ -57,6 +58,7 @@ Each control has a base severity of LOW, MEDIUM or HIGH. It goes up one level at
 
 - **Risk:** work was ordered without going through purchasing first.
 - **Rule:** the purchase order is dated more than 90 days after its first invoice, and its net payments are above $25,000.
+- **Order date:** the earliest, when an order has several.
 - **Flags:** the purchase order. **Amount:** its net payments. **Base severity:** MEDIUM.
 - **Boundary:** 90 days isn't flagged and 91 is. Exactly $25,000 isn't flagged.
 - **Why the limits are high:** about 68% of purchase orders are dated after their first invoice, so that alone is normal here. It suggests orders are often recorded when the invoice arrives.

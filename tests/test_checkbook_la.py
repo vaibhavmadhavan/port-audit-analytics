@@ -11,7 +11,7 @@ import pytest
 from auditpulse import cli
 from auditpulse.config import Dataset
 from auditpulse.source import checkbook_la
-from auditpulse.source.checkbook_la import COLUMNS, DownloadError, download
+from auditpulse.source.checkbook_la import COLUMNS, PRIVATE_COLUMNS, DownloadError, download
 
 UPDATED = "Mon, 28 Dec 2026 18:28:28 GMT"
 
@@ -101,6 +101,17 @@ def test_a_year_that_does_not_match_stops_the_download(source, tmp_path, wrong):
         download(tmp_path)
 
     assert names(tmp_path) == []
+
+
+def test_private_columns_are_never_requested(source, tmp_path):
+    download(tmp_path)
+
+    files = [url for url in source.urls if ".csv?" in url]
+    assert len(files) == 2
+    for url in files:
+        query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+        assert query["$select"].split(",") == list(COLUMNS)
+    assert not set(PRIVATE_COLUMNS) & set(COLUMNS)
 
 
 def test_errors_that_cancel_out_between_years_are_caught(source, tmp_path):

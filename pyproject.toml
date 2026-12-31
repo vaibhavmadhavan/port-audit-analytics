@@ -25,8 +25,6 @@ testpaths = ["tests"]
 line-length = 100
 # Old DataCo files. Remove each line when that file is rewritten.
 extend-exclude = [
-    "auditpulse/clean/payments.py",
-    "auditpulse/quality/checks.py",
     "auditpulse/controls/runner.py",
     "auditpulse/controls/ct001_duplicates.py",
     "auditpulse/controls/ct002_price_jumps.py",

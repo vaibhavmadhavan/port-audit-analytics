@@ -1,6 +1,7 @@
 """Download the port's payments from Checkbook L.A. and record a snapshot.
 
-Each fiscal year is saved as its own CSV, exactly as the source sends it. A snapshot is only
+Each fiscal year is saved as its own CSV, exactly as the source sends it, except that columns
+identifying private people are never requested. A snapshot is only
 kept when every year matches the row count and total that the source reports.
 """
 
@@ -30,18 +31,21 @@ API_URL = "https://controllerdata.lacity.org/resource/pggv-e4fn"
 PORT_FILTER = "department_name='HARBOR'"
 LICENCE = "CC BY 4.0, Los Angeles City Controller"
 
-# Every column the source publishes, in its order. A change stops the download.
+# Never requested. Some tax IDs are in social security number format.
+PRIVATE_COLUMNS = ("btrc", "zip", "buyer_name")
+
+# Every other column the source publishes. A missing or renamed one stops the download.
 COLUMNS = tuple(
     """
-    fiscal_year department_name vendor_name transaction_date dollar_amount authority btrc
+    fiscal_year department_name vendor_name transaction_date dollar_amount authority
     government_activity fund_group_name fund_type fund_name fund account_name account_code
     transaction_id expenditure_type settlement_judgment fiscal_month_number fiscal_year_month
     fiscal_year_quarter calendar_month_number calendar_month_year calendar_month data_source
-    authority_name authority_link department_number program vendor_id zip payment_method
+    authority_name authority_link department_number program vendor_id payment_method
     payment_status inv_num invoice_due_date invoice_discount_due_date inv_date inv_line
     inv_dist_line po_num description detailed_item_description unit_price unit_of_measure
     quantity sales_tax_percent sales_tax discount receiver_id po_date po_line_number
-    procurement_organization buyer_name supplier_city supplier_country bu_name site_location
+    procurement_organization supplier_city supplier_country bu_name site_location
     item_code item_code_name currency value_of_spend vendor_num
     """.split()
 )
@@ -138,6 +142,7 @@ def source_totals() -> tuple[dict[int, Totals], str]:
 def download_year(year: int, folder: Path, expected: Totals, source_updated: str) -> YearFile:
     path = folder / f"payments_{year}.csv"
     query = {
+        "$select": ",".join(COLUMNS),
         "$where": f"{PORT_FILTER} AND fiscal_year={year}",
         "$order": ":id",
         "$limit": str(ROW_LIMIT),
@@ -151,17 +156,22 @@ def download_year(year: int, folder: Path, expected: Totals, source_updated: str
     if with_retries(save) != source_updated:
         raise DownloadError("The source changed during the download. Run it again.")
 
-    actual = count_file(path)
-    if actual != expected:
+    year_file = describe_file(year, path)
+    if Totals(year_file.row_count, Decimal(year_file.total)) != expected:
         raise DownloadError(
             f"Fiscal year {year} does not match the source: "
-            f"got {actual.row_count:,} lines and ${actual.total:,}, "
+            f"got {year_file.row_count:,} lines and ${Decimal(year_file.total):,}, "
             f"expected {expected.row_count:,} lines and ${expected.total:,}."
         )
+    return year_file
+
+
+def describe_file(year: int, path: Path) -> YearFile:
+    counted = count_file(path)
     with path.open("rb") as file:
         digest = hashlib.file_digest(file, "sha256").hexdigest()
     return YearFile(
-        year, path.name, actual.row_count, str(actual.total), path.stat().st_size, digest
+        year, path.name, counted.row_count, str(counted.total), path.stat().st_size, digest
     )
 
 

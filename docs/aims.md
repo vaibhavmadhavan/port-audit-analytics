@@ -59,7 +59,7 @@ Build a tool that finds the port payments most worth an auditor's attention, gat
 
 - The source is public and licensed under CC BY 4.0. The README and dashboard will credit the Los Angeles City Controller.
 - Real vendors are never named beside a finding in the public repo or dashboard. Hiding names alone isn't enough, because payment descriptions often contain them.
-- Some payees may be individuals. Vendor postcodes and buyer ID numbers are downloaded with the other columns, but they stay on your machine and are left out of the cleaned tables.
+- Some payees may be individuals. Vendor tax IDs, postcodes and buyer IDs are never downloaded.
 - Any real finding worth raising should go to the City Controller's office privately, after a person has checked it.
 
 ## Out of scope

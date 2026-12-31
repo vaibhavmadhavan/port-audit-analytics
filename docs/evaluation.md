@@ -7,7 +7,7 @@ Tests check that the code works. Evaluation measures how good the results are.
 | Area | What is tested |
 |---|---|
 | Download | Row counts and totals per fiscal year match the source, and a mismatch stops the run |
-| Cleaning | Repeated rows, cancellations, credits and mixed formats are handled as specified and counted |
+| Cleaning | Reversals, reposted lines, credits and empty lines are handled as specified and counted, and unreadable values stop the build |
 | Vendor matching | The same vendor before and after the system change is recognised, and different vendors stay separate |
 | Each control | One violation, one clean record, both sides of every boundary, and records that can't be tested |
 | Agreement matching | Known description formats are matched, and invoice numbers aren't mistaken for agreements |

@@ -12,7 +12,9 @@
 | Dates | 3 July 2017 to 21 December 2026 |
 | Updates | Often. The source had changed three days before the snapshot. |
 
-**Download:** `auditpulse download` makes one request per fiscal year, three at a time, and saves all 61 columns to `data/port/snapshot/`. It takes about a minute. The snapshot is kept only if every year's row count and total match the source's own figures, the columns are the expected ones and the source didn't change partway through. `snapshot.json` records the dates, counts, totals and file hashes. `--refresh` fetches a new snapshot and keeps the old one under a dated name.
+**Download:** `auditpulse download` makes one request per fiscal year, three at a time, and saves 58 of the 61 columns to `data/port/snapshot/`. It takes about a minute. The snapshot is kept only if every year's row count and total match the source's own figures, the columns are the expected ones and the source didn't change partway through. `snapshot.json` records the dates, counts, totals and file hashes. `--refresh` fetches a new snapshot and keeps the old one under a dated name.
+
+**Never downloaded:** vendor tax ID, postcode and buyer ID. For 17 vendors the tax ID is in social security number format, and no control needs any of the three.
 
 ## What the data has and doesn't have
 
@@ -32,13 +34,17 @@
 | Quirk | Evidence | Handling |
 |---|---|---|
 | **The port changed systems in 2024** | The old format ends on 17 September 2024 and the new one starts on 1 October | Record which system each line came from |
-| **Some vendor IDs changed** | 701 IDs appear in both systems. In at least 25, the names look very different. | Match vendors by ID and cleaned name, and list conflicts for review |
-| **Some rows are identical** | 763 extra copies worth $3.4 million, identical in all 61 columns. All but one are in fiscal year 2025. They sit in 207 invoices, and only one of those is repeated in full. | Leave the extra copies out of the clean table and report them |
+| **Some vendors have several IDs** | 355 vendors, up to 4 IDs each. By ID alone 937 vendors look new after the system change, and by ID and name only 646 do. | Link records that share an ID or a cleaned name |
+| **Vendors change names** | 701 IDs appear in both systems. The name is the same in 661, and shortened, extended or changed in the rest. | An ID always means the same vendor. List IDs whose names have no word in common (160). |
+| **Some IDs have a suffix, such as `1234.1`** | 28 of 256 don't share a name with `1234`, and some are different people | Never link by the number before the dot |
+| **Some lines are identical** | 762 lines worth $3.4 million, all posted on 30 April 2025. The port reversed payments and posted them again, so each has a matching opposite line. | **Keep them.** Removing them would turn 185 real invoices into $0. |
 | **No column combination identifies a line** | 7,030 lines repeat the same payment, invoice and line numbers | Give each line its own ID |
-| **Cancellations are separate negative lines** | 2,668 cancelled invoices, of which 1,766 net to zero | Net them against the original payment |
-| **Credits are negative too** | 6,862 paid lines below zero | Include them in invoice totals |
-| **Two lines have no amount** | 2 blank values | Count them as zero, as the source's own total does, and report them |
-| **Labels differ between systems** | `PAID` and `Paid`, `CHECK` and `Check` | Standardise, and keep the original |
+| **`CANCELLED` doesn't mean cancelled** | In the port's systems it is on all 3,169 negative lines since September 2025, including small deductions, and on none before that | Ignore the label. A payment is cancelled when its lines add up to zero (2,659 in the new system). |
+| **Negative lines mean several things** | 10,035 lines: reversals, credits and deductions such as contract retention | Net them within each payment |
+| **Some old payments were posted twice** | 70 invoice payments, an extra $2.5 million: the same payment ID on two dates, weeks to years apart, with no reversal. A reissued check could explain it, but the data doesn't say. | Keep them and list them. Decide with CT001. |
+| **Some orders have several dates** | 422 orders within one system | Use the earliest |
+| **Two lines are completely empty** | Only the year and department are filled in | Leave them out and report them |
+| **Labels differ between systems** | `PAID` and `Paid`, `CHECK` and `Check` | Not used by any table. The originals stay in `raw_payments`. |
 | **A second city system is mixed in** | 2,754 lines marked `FMS`, such as payroll-related payments | Keep them, but leave them out of the controls |
 
 ## Tables
@@ -49,13 +55,22 @@ Money is stored in whole cents, in columns ending `_cents`.
 
 | Table | Key columns |
 |---|---|
-| `raw_payments` | Every downloaded column, unchanged |
-| `payment_lines` | `line_id`, `vendor_key`, `invoice_key`, `po_num`, `transaction_id`, `paid_on`, `amount_cents`, `status`, `system`, `description`, `item_code`, `unit`, `unit_price`, `quantity` |
-| `invoices` | `invoice_key`, `vendor_key`, `invoice_number`, `number_cleaned`, `invoice_date`, `due_date`, `net_cents`, `first_paid_on` |
+| `raw_payments` | Every downloaded column, unchanged, plus `line_id` |
+| `payment_lines` | `line_id`, `vendor_key`, `invoice_key`, `po_key`, `transaction_id`, `paid_on`, `amount_cents`, `system`, `description`, `item_code`, `unit`, `unit_price`, `quantity` |
+| `invoices` | `invoice_key`, `vendor_key`, `system`, `invoice_number`, `number_cleaned`, `invoice_date`, `due_date`, `net_cents`, `first_paid_on` |
+| `invoice_payments` | `invoice_key`, `transaction_id`, `vendor_key`, `first_paid_on`, `first_posted_cents`, `net_cents`, `status` |
 | `vendors` | `vendor_key`, `vendor_ids`, `names`, `first_paid_on` |
-| `purchase_orders` | `po_num`, `vendor_key`, `po_date`, `first_invoice_date`, `net_cents` |
+| `purchase_orders` | `po_key`, `po_num`, `vendor_key`, `system`, `po_date`, `first_invoice_date`, `net_cents` |
+| `snapshot` | `snapshot_id`, `downloaded_at`, `row_count`, `total_cents` |
 
-Invoice numbers are cleaned by removing case, punctuation, spaces and leading zeros.
+`auditpulse/schema.sql` defines them.
+
+- **`system`** is `old`, `new` or `city`. The controls leave out `city`.
+- **`line_id`** is a hash of the line's content, because the source has no line number. It stays the same after a refresh.
+- **`status`** is `paid`, `cancelled` (nets to zero) or `credit` (nets below zero).
+- **An invoice** is one invoice number under one vendor ID in one system. If a vendor has two IDs, the same number under each stays as two invoices, so CT001 can find it.
+- **Vendor names** are compared without case, punctuation or endings such as INC and LLC.
+- **Invoice numbers** are cleaned by removing case, punctuation, spaces and leading zeros.
 
 ### Agreements
 
@@ -136,16 +151,23 @@ The answer key is never loaded into a database.
 
 ## Quality checks
 
-A failed blocking check stops the run.
+A failed blocking check stops the build and leaves the current database unchanged.
 
-| Check | Blocking |
-|---|---|
-| Row count and total match the source for each fiscal year | Yes |
-| Required fields are present | Yes |
-| Dates and amounts parse, with failures counted | Yes |
-| Clean lines, extra copies and excluded lines add up to the raw total | Yes |
-| Every line links to one vendor and one invoice | Yes |
-| Extra identical rows are below 1% of lines | Yes |
-| Vendor IDs with very different names | No, listed for review |
-| Payments dated before their invoice | No, reported (16 lines in the snapshot) |
-| Agreement matches cover the expected share of spending | No, reported |
+| Check | Blocking | In the snapshot |
+|---|---|---|
+| Files are unchanged since the download | Yes | Pass |
+| Required fields are present, and dates and amounts can be read | Yes | Pass |
+| Line count and total match the source for each fiscal year | Yes | Pass |
+| No line or cent is lost or added while cleaning | Yes | Pass |
+| Invoice, payment and order totals match the lines | Yes | Pass |
+| Every line links to one vendor and one invoice | Yes | Pass |
+| Identical lines without a matching reversal are at most 1% of lines | Yes | 0 |
+| Empty lines left out | No | 2 |
+| Identical lines kept | No | 762 |
+| Invoices with more than one date | No | 0 |
+| Lines paid before their invoice | No | 16 |
+| Payments that ended at a different amount than first posted | No | 109 |
+| New vendors with a name similar to an older one, not linked | No | 13 |
+| Vendor IDs whose names have no word in common | No | 160 |
+
+The records behind each count are saved in `quality_results`. The share of spending matched to agreements is added in phase 3.

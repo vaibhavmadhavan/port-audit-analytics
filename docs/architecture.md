@@ -55,7 +55,7 @@ port-audit-analytics/
 ├── pyproject.toml
 ├── docs/
 ├── auditpulse/                 installable package
-│   ├── cli.py, config.py, db.py, schema.sql
+│   ├── cli.py, config.py, build.py, db.py, schema.sql
 │   ├── source/checkbook_la.py
 │   ├── clean/                  payments.py, vendors.py
 │   ├── practice/               payments.py, agreements.py, cases.py

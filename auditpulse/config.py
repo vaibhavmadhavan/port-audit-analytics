@@ -18,6 +18,11 @@ class Dataset:
         return DATA_DIR / self.name
 
     @property
+    def snapshot(self) -> Path:
+        """The payment files and the record of where they came from."""
+        return self.folder / "snapshot"
+
+    @property
     def database(self) -> Path:
         return self.folder / "auditpulse.db"
 
