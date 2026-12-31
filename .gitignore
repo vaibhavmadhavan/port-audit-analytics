@@ -1,0 +1,28 @@
+# Data: ignore everything, then allow only what is safe to publish.
+# Port payments, findings, memos and reviews must never be committed.
+/data/*
+!/data/practice/
+!/data/published/
+!/data/agreements/
+/data/agreements/files/
+*.db
+*.db-*
+
+# Secrets
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Operating system files
+.DS_Store
+Thumbs.db

@@ -1,3 +1,5 @@
+# Old DataCo version, kept as the starting point for its rewrite.
+# Nothing uses it yet: see docs/plan.md.
 import pandas as pd
 
 TEST_ID   = "CT005"

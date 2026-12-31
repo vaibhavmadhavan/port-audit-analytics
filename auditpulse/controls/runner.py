@@ -1,3 +1,5 @@
+# Old DataCo version, kept as the starting point for its rewrite.
+# Nothing uses it yet: see docs/plan.md.
 import sqlite3
 import pandas as pd
 import sys

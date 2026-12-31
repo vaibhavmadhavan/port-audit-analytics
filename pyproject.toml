@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "auditpulse"
+version = "0.1.0"
+description = "Finds port payments worth an auditor's attention and gathers the evidence for each one"
+requires-python = ">=3.12"
+dependencies = ["certifi>=2026.1", "pandas>=3.0,<4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=9,<10", "ruff>=0.17,<0.18"]
+
+[project.scripts]
+auditpulse = "auditpulse.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["auditpulse"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+# Old DataCo files. Remove each line when that file is rewritten.
+extend-exclude = [
+    "auditpulse/clean/payments.py",
+    "auditpulse/quality/checks.py",
+    "auditpulse/controls/runner.py",
+    "auditpulse/controls/ct001_duplicates.py",
+    "auditpulse/controls/ct002_price_jumps.py",
+    "auditpulse/controls/ct003_late_purchase_orders.py",
+    "auditpulse/controls/ct005_new_vendors.py",
+    "auditpulse/controls/ct006_after_agreement_end.py",
+    "auditpulse/controls/ct008_below_approval_limit.py",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
