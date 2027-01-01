@@ -1,47 +1,80 @@
-# Old DataCo version, kept as the starting point for its rewrite.
-# Nothing uses it yet: see docs/plan.md.
-import pandas as pd
+"""CT008: spending may be kept just under the level that needs Board approval."""
 
-TEST_ID   = "CT008"
-TEST_NAME = "Split Billing Detection"
-SEVERITY  = "MEDIUM"
-RISK      = "Orders split across multiple transactions to stay below approval threshold"
-LOGIC     = "Same customer has 3+ orders in the same week with individual amounts below AED 10,000 but combined total above AED 25,000"
+import sqlite3
 
-SINGLE_THRESHOLD   = 10000   # AED — individual order just below this
-COMBINED_THRESHOLD = 25000   # AED — combined weekly total above this
-MIN_ORDER_COUNT    = 3       # minimum orders in the week to flag
+from auditpulse.controls.base import Item, Limits, Result, count, dollars, long_date, select
 
-def run(orders):
-    orders = orders.copy()
-    orders['order_date'] = pd.to_datetime(orders['order_date'], errors='coerce')
-    orders['week']       = orders['order_date'].dt.to_period('W')
+ID = "CT008"
+NAME = "Yearly spending just below the approval limit"
+TESTS = "vendor years"
+# Contracts above $150,000 a year need the Board's approval. The data starts in July 2017, so
+# 2018 is its first full year.
+LIMITS: Limits = {
+    "from_cents": 13_500_000,
+    "approval_limit_cents": 15_000_000,
+    "first_full_year": 2018,
+}
 
-    # Only look at orders below the single threshold
-    below_threshold = orders[orders['sales_amount'] < SINGLE_THRESHOLD]
+YEARS = """
+WITH years AS (
+    SELECT
+        vendor_key,
+        CAST(substr(paid_on, 1, 4) AS INTEGER) AS year,
+        sum(amount_cents) AS net_cents,
+        count(DISTINCT transaction_id) AS payments
+    FROM payment_lines
+    WHERE system != 'city'
+    GROUP BY vendor_key, year
+)
+"""
 
-    grouped = (
-        below_threshold.groupby(['customer_id','week'])
-        .agg(
-            order_count=('order_id', 'count'),
-            combined_total=('sales_amount', 'sum'),
-            order_ids=('order_id', lambda x: ', '.join(x.astype(str)))
-        )
-        .reset_index()
+JUST_BELOW = f"""
+{YEARS}
+SELECT
+    *,
+    (SELECT max(paid_on) FROM payment_lines WHERE system != 'city') AS data_ends_on
+FROM years
+WHERE year >= :first_full_year AND net_cents BETWEEN :from_cents AND :approval_limit_cents
+"""
+
+TESTED = f"{YEARS} SELECT count(*) FROM years WHERE year >= :first_full_year"
+PARTIAL = f"{YEARS} SELECT count(*) FROM years WHERE year < :first_full_year"
+
+
+def run(connection: sqlite3.Connection, limits: Limits) -> Result:
+    partial = f"vendor years before {limits['first_full_year']}, the first full year"
+    return Result(
+        tested=count(connection, TESTED, limits),
+        not_testable={partial: count(connection, PARTIAL, limits)},
+        items=[year_item(row, limits) for row in select(connection, JUST_BELOW, limits)],
     )
 
-    mask = (
-        (grouped['order_count'] >= MIN_ORDER_COUNT) &
-        (grouped['combined_total'] > COMBINED_THRESHOLD)
-    )
-    exceptions = grouped[mask].copy()
-    exceptions['test_id']           = TEST_ID
-    exceptions['test_name']         = TEST_NAME
-    exceptions['severity']          = SEVERITY
-    exceptions['issue_description'] = (
-        f'{MIN_ORDER_COUNT}+ orders below AED {SINGLE_THRESHOLD:,} in same week, '
-        f'combined total exceeds AED {COMBINED_THRESHOLD:,}'
-    )
 
-    return exceptions[['test_id','test_name','severity','customer_id','week',
-                        'order_count','combined_total','order_ids','issue_description']]
+def year_item(row: dict, limits: Limits) -> Item:
+    limit = limits["approval_limit_cents"]
+    below = limit - row["net_cents"]
+    distance = f"{dollars(below)} below" if below else "exactly at"
+    reason = (
+        f"Payments in {row['year']} total {dollars(row['net_cents'])}, {distance} the "
+        f"{dollars(limit)} limit."
+    )
+    complete = row["data_ends_on"] >= f"{row['year']}-12-31"
+    if not complete:
+        reason += f" The data ends on {long_date(row['data_ends_on'])}, so the total may change."
+    return Item(
+        control_id=ID,
+        match="",
+        vendor_key=row["vendor_key"],
+        record_type="vendor_year",
+        record_id=f"{row['vendor_key']}|{row['year']}",
+        related_ids=(),
+        amount_cents=row["net_cents"],
+        base_severity="LOW",
+        reason=reason,
+        details={
+            "year": row["year"],
+            "payments": row["payments"],
+            "below_limit_cents": below,
+            "year_complete": complete,
+        },
+    )

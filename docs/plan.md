@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: phase 1 in progress, 31 December 2026. The port data is downloaded, cleaned and checked, and the practice set is ready. No controls are built yet.
+Status: phase 1 in progress, 1 January 2027. Done: the download, the cleaned tables, the practice set and the five controls. Next: scoring, the demo command, CI and a README.
 
 This version replaces the generated vendor ledger with real payments from the Port of Los Angeles.
 
@@ -17,7 +17,7 @@ This version replaces the generated vendor ledger with real payments from the Po
 
 ## What happens to the original code
 
-The restructure on 31 December 2026 removed four files and moved the other nine. The moved files still hold the old DataCo code and nothing uses them until they're rewritten. Git keeps every old version.
+The restructure on 31 December 2026 removed four files and moved the other nine. Eight of the moved files have been rewritten. The last one still holds the old DataCo code, and nothing uses it until phase 3. Git keeps every old version.
 
 **Removed**
 
@@ -28,19 +28,19 @@ The restructure on 31 December 2026 removed four files and moved the other nine.
 | `control_tests/test_weekend_payment.py` | All weekend payments fall on 7 third Saturdays, which looks like scheduled processing |
 | `control_tests/test_teu_volume_mismatch.py` | No billing unit is per container, so there's nothing to compare |
 
-**Moved, waiting to be rewritten**
+**Moved**
 
-| Old file | New file | What changes |
-|---|---|---|
-| `etl/clean.py` | `clean/payments.py` | Keep the column-mapping approach; every column changes |
-| `quality/validator.py` | `quality/checks.py` | Keep the categories and report; add source totals and duplicate handling |
-| `control_tests/runner.py` | `controls/runner.py` | Keep the idea of running everything together; add run history and remove the path workaround |
-| `control_tests/test_duplicate_invoices.py` | `controls/ct001_duplicates.py` | Must use invoices and allow for cancellations |
-| `control_tests/test_rate_breach.py` | `controls/ct002_price_jumps.py` | Compares with past prices, because contract rates aren't available |
-| `control_tests/test_preapproval_payment.py` | `controls/ct003_late_purchase_orders.py` | No approval data, so it checks purchase order timing |
-| `control_tests/test_new_vendor_risk.py` | `controls/ct005_new_vendors.py` | Uses first payment, because there's no registration date |
-| `control_tests/test_contract_expiry.py` | `controls/ct006_after_agreement_end.py` | Phase 3. Uses end dates from real agreements. |
-| `control_tests/test_split_billing.py` | `controls/ct008_below_approval_limit.py` | Uses the port's $150,000 approval limit |
+| Old file | New file | What changes | Rewritten? |
+|---|---|---|---|
+| `etl/clean.py` | `clean/payments.py` | Keep the column-mapping approach; every column changes | **Done** |
+| `quality/validator.py` | `quality/checks.py` | Keep the categories and report; add source totals and duplicate handling | **Done** |
+| `control_tests/runner.py` | `controls/runner.py` | Keep the idea of running everything together; add run history and remove the path workaround | **Done** |
+| `control_tests/test_duplicate_invoices.py` | `controls/ct001_duplicates.py` | Must use invoices and allow for cancellations | **Done** |
+| `control_tests/test_rate_breach.py` | `controls/ct002_price_jumps.py` | Compares with past prices, because contract rates aren't available | **Done** |
+| `control_tests/test_preapproval_payment.py` | `controls/ct003_late_purchase_orders.py` | No approval data, so it checks purchase order timing | **Done** |
+| `control_tests/test_new_vendor_risk.py` | `controls/ct005_new_vendors.py` | Uses first payment, because there's no registration date | **Done** |
+| `control_tests/test_contract_expiry.py` | `controls/ct006_after_agreement_end.py` | Uses end dates from real agreements. | Phase 3 |
+| `control_tests/test_split_billing.py` | `controls/ct008_below_approval_limit.py` | Uses the port's $150,000 approval limit | **Done** |
 
 DataCo leaves the project completely. The port data now shows the same skill, loading and cleaning messy outside data, and it fits the topic.
 
@@ -52,15 +52,15 @@ No LLM.
 - [x] Download the port data by fiscal year and check it against the source totals
 - [x] Clean it and build the vendor, invoice, payment and purchase order tables
 - [x] Build the practice set and its answer key, for the five phase 1 controls
-- [ ] Rewrite CT001, CT002, CT003, CT005 and CT008
-- [ ] Add run history, severity, amounts and stable item IDs
+- [x] Rewrite CT001, CT002, CT003, CT005 and CT008
+- [x] Add run history, severity, amounts and stable item IDs
 - [ ] Add tests, scoring, CI and a README
 
 **Done when**
-- `auditpulse demo` works offline on a fresh clone, using the practice set.
-- The downloaded data matches the source's row count and total for every fiscal year.
-- Practice results match the answer key: 65 cases flagged and 30 near misses left alone.
-- Port results are close to the counts in [controls.md](controls.md), and any difference is explained.
+- [ ] `auditpulse demo` works offline on a fresh clone, using the practice set.
+- [x] The downloaded data matches the source's row count and total for every fiscal year.
+- [x] Practice results match the answer key: 65 cases flagged and 30 near misses left alone.
+- [x] Port results are close to the counts in [controls.md](controls.md), and any difference is explained.
 
 ## Phase 2: MCP server
 
@@ -138,8 +138,22 @@ Visitors can investigate practice cases live. This is the first step that needs 
 | The system change in 2024 creates false duplicates or new vendors | Match vendors by ID and name, and handle repeated rows explicitly |
 | The source data changes daily | Work from a dated snapshot with a recorded fingerprint |
 | Agreement numbers in descriptions are incomplete | Report coverage and treat matched spending as a minimum |
-| The $150,000 limit is out of date or misapplied | Confirm it from a current City source before relying on CT008 |
+| The $150,000 limit changes or is misapplied | Confirmed on 1 January 2027 (see [below](#the-approval-limit-behind-ct008)). Check again before publishing results. |
 | Pro usage limits interrupt LLM work | Work in small batches and skip saved results |
+
+## The approval limit behind CT008
+
+Checked on 1 January 2027. **$150,000 is the current limit**, and it has applied for the whole period the data covers.
+
+| Point | Source |
+|---|---|
+| The Board may let the Executive Director sign contracts alone, up to an amount set by ordinance | [Charter Section 604(c)](https://codelibrary.amlegal.com/codes/los_angeles/latest/laac/0-0-0-3021) |
+| That amount is $150,000 a year, for contracts of up to three years that aren't for personal services | [Administrative Code Section 10.1.1(c)](https://codelibrary.amlegal.com/codes/los_angeles/latest/laac/0-0-0-37925), last changed by [Ordinance 185,471](https://cityclerk.lacity.org/onlinedocs/2016/16-0093-S1_ord_185471_4-23-18.pdf) in April 2018 |
+| For other contracts it is $150,000 in total, counting renewals and amendments | Section 10.1.1(a), last changed in November 2023 |
+| In September 2025 the Mayor asked the Council to raise the port's limit to $5 million a year | [Mayor's letter](https://mayor.lacity.gov/sites/g/files/wph2066/files/2025-09/Executive%20Directive%20No.%2015%20-%20Letter%20to%20Council%20re_LAAC%20Amendments.pdf) |
+
+- **Still $150,000 in October 2026:** a [copy of the code dated 27 October 2026](https://gocodebook.com/library/us/ca/los-angeles/administrative-code/division-10-contracts/chapter-1-contracts-general/article-1-contracts-requirements) shows no such increase. Check again before publishing results, because the request may still go through.
+- **Not confirmed:** the code says what the Board *may* allow. The Board's own resolution is on the port's site, which blocks scripts. Its [April 2023 agenda](https://portoflosangeles.org/commission/agenda-archive-and-videos/agendas/2023/04132023-regular-agenda) describes a $150,000 limit, but I have only seen extracts in search results.
 
 ## Decisions to confirm
 

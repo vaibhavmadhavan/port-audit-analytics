@@ -79,3 +79,40 @@ CREATE TABLE quality_results (
     blocking INTEGER NOT NULL,
     details TEXT NOT NULL -- JSON list of the records behind the count
 ) STRICT;
+
+-- The tables below are empty after a build. `auditpulse run` adds to them.
+
+CREATE TABLE runs (
+    run_id INTEGER PRIMARY KEY,
+    dataset TEXT NOT NULL,
+    snapshot_id TEXT NOT NULL REFERENCES snapshot,
+    started_at TEXT NOT NULL,
+    code_version TEXT NOT NULL -- Git commit, ending in -dirty if files had changed
+) STRICT;
+
+CREATE TABLE control_results (
+    run_id INTEGER NOT NULL REFERENCES runs,
+    control_id TEXT NOT NULL,
+    tested INTEGER NOT NULL, -- 0 means the control was not run, not that it passed
+    not_testable TEXT NOT NULL, -- JSON object of reasons and counts
+    item_count INTEGER NOT NULL,
+    limits TEXT NOT NULL, -- JSON object of the numbers and dates in the rule
+    PRIMARY KEY (run_id, control_id)
+) STRICT;
+
+CREATE TABLE items (
+    run_id INTEGER NOT NULL,
+    item_id TEXT NOT NULL, -- the same in every run
+    control_id TEXT NOT NULL,
+    match TEXT NOT NULL, -- which rule of the control, or '' if it has only one
+    vendor_key TEXT NOT NULL REFERENCES vendors,
+    record_type TEXT NOT NULL,
+    record_id TEXT NOT NULL,
+    related_ids TEXT NOT NULL, -- JSON list of the earlier records it was compared with
+    amount_cents INTEGER NOT NULL,
+    severity TEXT NOT NULL CHECK (severity IN ('LOW', 'MEDIUM', 'HIGH')),
+    reason TEXT NOT NULL,
+    details TEXT NOT NULL, -- JSON object of the facts behind the reason
+    PRIMARY KEY (run_id, item_id),
+    FOREIGN KEY (run_id, control_id) REFERENCES control_results
+) STRICT;

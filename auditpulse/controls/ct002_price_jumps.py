@@ -1,25 +1,92 @@
-# Old DataCo version, kept as the starting point for its rewrite.
-# Nothing uses it yet: see docs/plan.md.
-import pandas as pd
+"""CT002: a vendor's price for an item rose sharply."""
 
-TEST_ID   = "CT002"
-TEST_NAME = "Contract Rate Breach"
-SEVERITY  = "HIGH"
-RISK      = "Vendor billing above contracted rate"
-LOGIC     = "Order unit_price exceeds approved_rate_aed by more than 5% tolerance"
+import sqlite3
+from collections import defaultdict
+from decimal import Decimal
+from statistics import median
 
-def run(orders, contracts):
-    merged = orders.merge(
-        contracts[['vendor_id','approved_rate_aed','max_value_aed']],
-        how='cross'
+from auditpulse.controls.base import Item, Limits, Result, long_date, select
+
+ID = "CT002"
+NAME = "Price jumps"
+TESTS = "purchases"
+LIMITS: Limits = {"rise_over_basis_points": 2_500, "earlier_purchases": 3}
+
+# Fuel prices follow the market.
+PURCHASES = """
+SELECT
+    *,
+    CASE
+        WHEN item_code IS NULL THEN 'no item code'
+        WHEN coalesce(unit_price, 0) <= 0 OR coalesce(quantity, 0) <= 0
+            THEN 'no unit price or quantity'
+        WHEN description LIKE '%fuel%'
+            OR description LIKE '%diesel%'
+            OR description LIKE '%gasoline%'
+            OR description LIKE '%unleaded%'
+            THEN 'fuel, which follows market prices'
+    END AS problem
+FROM payment_lines
+WHERE system != 'city' AND amount_cents > 0
+ORDER BY paid_on, line_id
+"""
+
+
+def run(connection: sqlite3.Connection, limits: Limits) -> Result:
+    not_testable: dict[str, int] = defaultdict(int)
+    purchases = defaultdict(list)
+    for row in select(connection, PURCHASES, limits):
+        if row["problem"]:
+            not_testable[row["problem"]] += 1
+        else:
+            row["price"] = Decimal(str(row["unit_price"]))
+            purchases[row["vendor_key"], row["item_code"], row["unit"]].append(row)
+
+    tested, items = 0, []
+    few = f"fewer than {limits['earlier_purchases']} earlier purchases"
+    for rows in purchases.values():
+        for row in rows:
+            earlier = [other for other in rows if other["paid_on"] < row["paid_on"]]
+            if len(earlier) < limits["earlier_purchases"]:
+                not_testable[few] += 1
+                continue
+            tested += 1
+            usual = median(other["price"] for other in earlier)
+            if (row["price"] - usual) * 10_000 > usual * limits["rise_over_basis_points"]:
+                items.append(price_item(row, usual, earlier))
+    return Result(tested, dict(not_testable), items)
+
+
+def price_item(row: dict, usual: Decimal, earlier: list[dict]) -> Item:
+    rise = (row["price"] / usual - 1) * 100
+    unit = f" per {row['unit']}" if row["unit"] else ""
+    return Item(
+        control_id=ID,
+        match="",
+        vendor_key=row["vendor_key"],
+        record_type="payment_line",
+        record_id=row["line_id"],
+        related_ids=tuple(other["line_id"] for other in earlier),
+        amount_cents=round((row["price"] - usual) * Decimal(str(row["quantity"])) * 100),
+        base_severity="LOW",
+        reason=(
+            f"Item {row['item_code']} cost {price(row['price'])}{unit} on "
+            f"{long_date(row['paid_on'])}, {rise:,.1f}% above the median of {price(usual)} for "
+            f"{len(earlier)} earlier purchases."
+        ),
+        details={
+            "description": row["description"],
+            "item_code": row["item_code"],
+            "unit": row["unit"],
+            "quantity": row["quantity"],
+            "unit_price": float(row["price"]),
+            "median_earlier_price": float(usual),
+            "paid_on": row["paid_on"],
+        },
     )
-    merged['rate_breach'] = merged['unit_price'] > merged['approved_rate_aed'] * 1.05
 
-    exceptions = merged[merged['rate_breach']].copy()
-    exceptions['test_id']           = TEST_ID
-    exceptions['test_name']         = TEST_NAME
-    exceptions['severity']          = SEVERITY
-    exceptions['issue_description'] = 'Unit price exceeds approved contract rate by >5%'
 
-    return exceptions[['test_id','test_name','severity','order_id',
-                        'unit_price','approved_rate_aed','issue_description']].head(500)
+def price(value: Decimal) -> str:
+    """Show cents, and up to two more decimals for very small prices."""
+    text = f"{value:,.4f}"
+    return "$" + (text[:-2] if text.endswith("00") else text.rstrip("0"))

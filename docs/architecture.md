@@ -85,7 +85,7 @@ port-audit-analytics/
 | Agreement index with links, and extracted terms | Yes. These are facts from public documents, not findings. |
 | Agreement PDFs | No. The index links to each source. |
 | Port payments | No. The download script fetches them. |
-| Port items, memos, labels and reviews | **No** |
+| Port items, including `items.csv`, memos, labels and reviews | **No** |
 | Port totals per control | Yes, with no vendor details |
 
 ## Commands
@@ -97,7 +97,7 @@ These are the planned commands. Run `auditpulse --help` to see which ones exist 
 | `auditpulse demo` | Build, run and score the practice set, offline |
 | `auditpulse download` | Fetch the port data and record a snapshot |
 | `auditpulse build` | Clean the data, create the database, run quality checks |
-| `auditpulse run` | Run the controls and record a new run |
+| `auditpulse run` | Run the controls, record a new run and save the ranked items in `items.csv` |
 | `auditpulse score` | Compare practice results with the answer key |
 | `auditpulse agreements candidates` | List agreements worth collecting |
 | `auditpulse agreements add FILE --serial 3726` | Add a document to the index |

@@ -9,14 +9,14 @@ Flagged records are called **items to review**. The data can't show that anythin
 | CT001 | Possible duplicate payments: exact match | 51 | $383,940 |
 | CT001 | Possible duplicate payments: similar | 178 | $3.7 million |
 | CT001 | Possible duplicate payments: posted twice | 82 | $2.5 million |
-| CT002 | Price jumps | 42 | $18,655 |
+| CT002 | Price jumps | 41 | $17,927 |
 | CT003 | Purchase orders dated long after the invoice | 409 | $82.6 million |
 | CT005 | Large early payments to new vendors | 94 | $104.7 million |
-| CT008 | Yearly spending just below the approval limit | 77 | $10.9 million |
+| CT008 | Yearly spending just below the approval limit | 72 | $10.2 million |
 | CT006 | Invoices after an agreement ended | Phase 3 | Phase 3 |
 | CT010 | Spending above an agreement's maximum | Phase 3 | Phase 3 |
 
-That is about 930 items from the first five controls. The counts come from trying the rules on the cleaned 31 December 2026 snapshot, without the city system. The controls aren't built yet, so small shifts are possible. The value is the amount to look at, not money lost.
+That is 927 items from the first five controls: 256 high, 467 medium and 204 low. They come from `auditpulse run` on the 31 December 2026 snapshot, without the city system. The value is the amount to look at, not money lost. Don't add the values together, because one payment can be part of several items.
 
 ## What every control returns
 
@@ -24,13 +24,15 @@ That is about 930 items from the first five controls. The counts come from tryin
 |---|---|
 | `tested` | Records the rule was applied to |
 | `not_testable` | Records skipped because something was missing, with the reason |
-| `items` | Every record that met the rule, with no limit on rows |
+| `items` | Every record that met the rule, with no limit on rows. Each has an amount, a severity and one sentence saying why it was flagged. |
 
 Zero items counts as a pass only if `tested` is above zero. Otherwise the control is reported as **not run**.
 
 ## Severity
 
 Each control has a base severity of LOW, MEDIUM or HIGH. It goes up one level at $100,000 or more and down one level below $5,000. Items are ranked by severity, then amount.
+
+Two rules always give the same level because of the amounts they look for: every CT005 item is HIGH and every CT008 item is MEDIUM.
 
 ## CT001 Possible duplicate payments
 
@@ -52,7 +54,7 @@ Each control has a base severity of LOW, MEDIUM or HIGH. It goes up one level at
 - **Leaves out:** fuel, because its price follows the market. That means any description mentioning fuel, diesel, gasoline or unleaded.
 - **Flags:** the payment line. **Amount:** (price − earlier median) × quantity. **Base severity:** LOW.
 - **Boundary:** exactly 25% above isn't flagged.
-- **Coverage:** only 872 lines can be tested, because few have an item code. The value is small, so this is mainly a demonstration.
+- **Coverage:** only 816 purchases can be tested, because few lines have an item code. Refunds and other negative lines aren't purchases. The value is small, so this is mainly a demonstration.
 - **Near miss:** a 20% increase.
 - **Could be explained by:** a different specification under the same item code.
 
@@ -92,13 +94,15 @@ Each control has a base severity of LOW, MEDIUM or HIGH. It goes up one level at
 ## CT008 Yearly spending just below the approval limit
 
 - **Risk:** spending is kept just under the level that needs Board approval.
-- **Rule:** a vendor's net payments in a calendar year are at least $135,000 and below $150,000.
+- **Rule:** a vendor's net payments in a calendar year are at least $135,000 and no more than $150,000.
 - **Flags:** the vendor and year. **Amount:** the year's total. **Base severity:** LOW.
-- **Boundary:** $135,000.00 is flagged and $150,000.00 isn't.
-- **Where the limit comes from:** a [2023 Harbor Department board report](https://kentico.portoflosangeles.org/getmedia/b701710c-cc06-44b8-b087-34fe7a09072e/Item-1_Executive-Office_Revise-the-Contract-Authority-of-the-Executive-Director_Board-Report) describes Charter Section 604(c), which lets the Board delegate contracts worth up to $150,000 a year. This comes from a search summary, so read the report and confirm the current rule before building.
+- **Boundary:** $135,000.00 and $150,000.00 are flagged. One cent less or more isn't. Exactly $150,000 counts because only contracts above it must go to the Board.
+- **Not testable:** 2017, because the data starts in July. Of the 7 vendors in the range that year, 4 spent more than $150,000 in 2018.
+- **Unfinished year:** the latest year is tested, and its items say when the data ends.
+- **Where the limit comes from:** [Administrative Code Section 10.1.1](https://codelibrary.amlegal.com/codes/los_angeles/latest/laac/0-0-0-37925) lets the Board allow the Executive Director to sign contracts of up to $150,000 a year alone. The sources and the date they were checked are in the [plan](plan.md#the-approval-limit-behind-ct008).
 - **Limits:** the rule applies to contracts, not vendors, and may not follow the calendar year. Expect many ordinary results.
-- **Signal in the data:** 77 vendor-years fall in this band, compared with 68 in the band below and 47 in the band above. That's a small bump, not proof of anything.
-- **Near miss:** a yearly total of $151,000.
+- **Signal in the data:** 72 vendor-years fall in this band, compared with 66 in the $15,000 below it and 45 in the $15,000 above. That's a small bump, not proof of anything.
+- **Near miss:** a yearly total of $150,000.01.
 - **Could be explained by:** steady spending at a similar level every year.
 
 ## CT010 Spending above an agreement's maximum

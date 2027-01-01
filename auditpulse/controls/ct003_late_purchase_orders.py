@@ -1,35 +1,59 @@
-# Old DataCo version, kept as the starting point for its rewrite.
-# Nothing uses it yet: see docs/plan.md.
-import pandas as pd
+"""CT003: work may have been ordered without going through purchasing first."""
 
-TEST_ID   = "CT003"
-TEST_NAME = "Pre-Approval Payment"
-SEVERITY  = "HIGH"
-RISK      = "Payment processed before formal approval — control bypass"
-LOGIC     = "order_date is earlier than approval_date for matched transaction refs"
+import sqlite3
 
-def run(orders, approvals):
-    orders    = orders.copy()
-    approvals = approvals.copy()
+from auditpulse.controls.base import Item, Limits, Result, count, dollars, long_date, select
 
-    orders['order_date']       = pd.to_datetime(orders['order_date'],    errors='coerce')
-    approvals['approval_date'] = pd.to_datetime(approvals['approval_date'], errors='coerce')
+ID = "CT003"
+NAME = "Purchase orders dated long after the invoice"
+TESTS = "purchase orders"
+LIMITS: Limits = {"over_days_late": 90, "over_cents": 2_500_000}
 
-    # Simulate linkage: match on row index (in real ETL this would be a foreign key)
-    orders    = orders.reset_index(drop=True)
-    approvals = approvals.reset_index(drop=True)
-    min_len   = min(len(orders), len(approvals))
+LATE = """
+SELECT
+    *,
+    CAST(julianday(po_date) - julianday(first_invoice_date) AS INTEGER) AS days_late
+FROM purchase_orders
+WHERE system != 'city'
+    AND julianday(po_date) - julianday(first_invoice_date) > :over_days_late
+    AND net_cents > :over_cents
+"""
 
-    merged = orders.iloc[:min_len].copy()
-    merged['approval_date']  = approvals['approval_date'].iloc[:min_len].values
-    merged['approved_amount']= approvals['approved_amount'].iloc[:min_len].values
+TESTED = "SELECT count(*) FROM purchase_orders WHERE system != 'city'"
 
-    mask       = merged['order_date'] < merged['approval_date']
-    exceptions = merged[mask].copy()
-    exceptions['test_id']           = TEST_ID
-    exceptions['test_name']         = TEST_NAME
-    exceptions['severity']          = SEVERITY
-    exceptions['issue_description'] = 'Order date is before approval date — possible pre-approval payment'
+NO_ORDER = """
+SELECT count(*) FROM invoices
+WHERE system != 'city'
+    AND invoice_key NOT IN (SELECT invoice_key FROM payment_lines WHERE po_key IS NOT NULL)
+"""
 
-    return exceptions[['test_id','test_name','severity','order_id',
-                        'order_date','approval_date','sales_amount','issue_description']].head(500)
+
+def run(connection: sqlite3.Connection, limits: Limits) -> Result:
+    return Result(
+        tested=count(connection, TESTED, limits),
+        not_testable={"invoices with no purchase order": count(connection, NO_ORDER, limits)},
+        items=[late_item(row) for row in select(connection, LATE, limits)],
+    )
+
+
+def late_item(row: dict) -> Item:
+    return Item(
+        control_id=ID,
+        match="",
+        vendor_key=row["vendor_key"],
+        record_type="purchase_order",
+        record_id=row["po_key"],
+        related_ids=(),
+        amount_cents=row["net_cents"],
+        base_severity="MEDIUM",
+        reason=(
+            f"Order {row['po_num']} is dated {long_date(row['po_date'])}, {row['days_late']} days "
+            f"after its first invoice. Its payments total {dollars(row['net_cents'])}."
+        ),
+        details={
+            "po_num": row["po_num"],
+            "po_date": row["po_date"],
+            "first_invoice_date": row["first_invoice_date"],
+            "days_late": row["days_late"],
+        },
+    )

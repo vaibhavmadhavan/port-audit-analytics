@@ -23,15 +23,9 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-# Old DataCo files. Remove each line when that file is rewritten.
+# Old DataCo file, waiting for its rewrite in phase 3.
 extend-exclude = [
-    "auditpulse/controls/runner.py",
-    "auditpulse/controls/ct001_duplicates.py",
-    "auditpulse/controls/ct002_price_jumps.py",
-    "auditpulse/controls/ct003_late_purchase_orders.py",
-    "auditpulse/controls/ct005_new_vendors.py",
     "auditpulse/controls/ct006_after_agreement_end.py",
-    "auditpulse/controls/ct008_below_approval_limit.py",
 ]
 
 [tool.ruff.lint]

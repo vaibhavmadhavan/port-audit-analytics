@@ -32,6 +32,8 @@ def is_ignored(path) -> bool:
         PROJECT_ROOT / "data" / "agreements" / "files" / "agreement.pdf",
         PROJECT_ROOT / "data" / "unexpected.csv",
         PRACTICE.database,
+        PORT.item_list,
+        PRACTICE.item_list,
         PROJECT_ROOT / ".env",
     ],
 )

@@ -1,64 +1,196 @@
-# Old DataCo version, kept as the starting point for its rewrite.
-# Nothing uses it yet: see docs/plan.md.
+"""Run every control on a dataset, save the results and list the items to review.
+
+Each run is added beside the earlier ones. A run is saved completely or not at all.
+"""
+
+import csv
+import json
 import sqlite3
-import pandas as pd
-import sys
+import subprocess
+from collections import Counter
+from collections.abc import Callable
+from contextlib import closing
+from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
-from datetime import datetime
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DB_FILE      = PROJECT_ROOT / "auditpulse.db"
-sys.path.insert(0, str(PROJECT_ROOT / "python" / "control_tests"))
+from auditpulse import db
+from auditpulse.clean.payments import DataError
+from auditpulse.config import PROJECT_ROOT, Dataset
+from auditpulse.controls import (
+    ct001_duplicates,
+    ct002_price_jumps,
+    ct003_late_purchase_orders,
+    ct005_new_vendors,
+    ct008_below_approval_limit,
+)
+from auditpulse.controls.base import LEVELS, Item, Result, dollars
 
-import test_duplicate_invoices
-import test_rate_breach
-import test_preapproval_payment
-import test_weekend_payment
-import test_new_vendor_risk
-import test_contract_expiry
-import test_teu_volume_mismatch
-import test_split_billing
+CONTROLS = (
+    ct001_duplicates,
+    ct002_price_jumps,
+    ct003_late_purchase_orders,
+    ct005_new_vendors,
+    ct008_below_approval_limit,
+)
+COLUMNS = [
+    "severity",
+    "amount",
+    "control",
+    "match",
+    "vendor",
+    "reason",
+    "record_type",
+    "record_id",
+    "item_id",
+]
 
-def run_all():
-    conn       = sqlite3.connect(DB_FILE)
-    orders     = pd.read_sql("SELECT * FROM silver_orders",      conn)
-    contracts  = pd.read_sql("SELECT * FROM contracts",          conn)
-    approvals  = pd.read_sql("SELECT * FROM approvals",          conn)
-    vendors    = pd.read_sql("SELECT * FROM vendors",            conn)
-    throughput = pd.read_sql("SELECT * FROM terminal_throughput",conn)
 
-    tests = [
-        ("CT001 Duplicate Invoices",     test_duplicate_invoices.run(orders)),
-        ("CT002 Rate Breach",            test_rate_breach.run(orders, contracts)),
-        ("CT003 Pre-Approval Payment",   test_preapproval_payment.run(orders, approvals)),
-        ("CT004 Weekend Payment",        test_weekend_payment.run(orders)),
-        ("CT005 New Vendor Risk",        test_new_vendor_risk.run(orders, vendors)),
-        ("CT006 Contract Expiry Bypass", test_contract_expiry.run(orders, contracts)),
-        ("CT007 TEU Volume Mismatch",    test_teu_volume_mismatch.run(orders, throughput)),
-        ("CT008 Split Billing",          test_split_billing.run(orders)),
-    ]
+def run(dataset: Dataset, report: Callable[[str], None] = print) -> None:
+    with closing(open_database(dataset)) as connection:
+        results = {control.ID: control.run(connection, control.LIMITS) for control in CONTROLS}
+        # The list is written before the database commits, so a failure leaves both unchanged.
+        with connection:
+            save(connection, dataset, results)
+            write_list(dataset.item_list, ranked(results), vendor_names(connection))
+    print_results(results, report)
 
-    all_exceptions = []
-    print("\n=== AUDIT CONTROL TEST RESULTS ===")
-    for name, df in tests:
-        # normalise 'week' period column to string so SQLite can store it
-        if 'week' in df.columns:
-            df['week'] = df['week'].astype(str)
-        print(f"{name}: {len(df)} exceptions")
-        all_exceptions.append(df)
 
-    combined = pd.concat(all_exceptions, ignore_index=True)
-    combined['detected_at'] = datetime.now().isoformat()
+def open_database(dataset: Dataset) -> sqlite3.Connection:
+    command = f"Run `auditpulse build --dataset {dataset.name}` first."
+    if not dataset.database.exists():
+        raise DataError(f"There is no {dataset.name} database yet. {command}")
+    connection = sqlite3.connect(dataset.database)
+    connection.execute("PRAGMA foreign_keys = ON")
+    if not db.columns(connection, "items"):
+        connection.close()
+        raise DataError(f"The {dataset.name} database is from an older version. {command}")
+    return connection
 
-    combined.to_sql("exceptions", conn, if_exists="replace", index=False)
-    combined.to_csv(PROJECT_ROOT / "outputs" / "exceptions.csv", index=False)
 
-    print(f"\nTotal exceptions written: {len(combined)}")
-    print(f"HIGH:   {(combined['severity']=='HIGH').sum()}")
-    print(f"MEDIUM: {(combined['severity']=='MEDIUM').sum()}")
-    print(f"LOW:    {(combined['severity']=='LOW').sum()}")
-    print("\nWritten to DB table 'exceptions' and outputs/exceptions.csv")
-    conn.close()
+def save(connection: sqlite3.Connection, dataset: Dataset, results: dict[str, Result]) -> None:
+    run_id = connection.execute(
+        "INSERT INTO runs (dataset, snapshot_id, started_at, code_version)"
+        " SELECT ?, snapshot_id, ?, ? FROM snapshot",
+        (dataset.name, datetime.now(UTC).isoformat(timespec="seconds"), code_version()),
+    ).lastrowid
+    connection.executemany(
+        "INSERT INTO control_results VALUES (?, ?, ?, ?, ?, ?)",
+        [
+            (
+                run_id,
+                control.ID,
+                results[control.ID].tested,
+                json.dumps(results[control.ID].not_testable),
+                len(results[control.ID].items),
+                json.dumps(control.LIMITS),
+            )
+            for control in CONTROLS
+        ],
+    )
+    connection.executemany(
+        "INSERT INTO items VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+            (
+                run_id,
+                item.item_id,
+                item.control_id,
+                item.match,
+                item.vendor_key,
+                item.record_type,
+                item.record_id,
+                json.dumps(item.related_ids),
+                item.amount_cents,
+                item.severity,
+                item.reason,
+                json.dumps(item.details),
+            )
+            for item in ranked(results)
+        ],
+    )
 
-if __name__ == "__main__":
-    run_all()
+
+def code_version() -> str:
+    """Return the Git commit, ending in -dirty if files have changed since."""
+    command = ["git", "describe", "--always", "--dirty"]
+    try:
+        done = subprocess.run(command, cwd=PROJECT_ROOT, capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return done.stdout.strip()
+
+
+def ranked(results: dict[str, Result]) -> list[Item]:
+    """Order the items by severity, then amount."""
+    items = [item for result in results.values() for item in result.items]
+    return sorted(
+        items,
+        key=lambda item: (-LEVELS.index(item.severity), -item.amount_cents, item.item_id),
+    )
+
+
+def vendor_names(connection: sqlite3.Connection) -> dict[str, str]:
+    """Return each vendor's names, without those that differ only in capital letters."""
+    rows = connection.execute("SELECT vendor_key, names FROM vendors")
+    return {
+        vendor_key: " / ".join({name.casefold(): name for name in json.loads(names)}.values())
+        for vendor_key, names in rows
+    }
+
+
+def write_list(path: Path, items: list[Item], names: dict[str, str]) -> None:
+    """Save the items as a spreadsheet file. The port's file names real vendors."""
+    temporary = path.with_suffix(".tmp")
+    # The signature in utf-8-sig makes Excel read accents correctly.
+    with temporary.open("w", encoding="utf-8-sig", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(COLUMNS)
+        for item in items:
+            row = [
+                item.severity,
+                f"{Decimal(item.amount_cents) / 100:.2f}",
+                item.control_id,
+                item.match,
+                names[item.vendor_key],
+                item.reason,
+                item.record_type,
+                item.record_id,
+                item.item_id,
+            ]
+            writer.writerow(map(safe, row))
+    temporary.replace(path)
+
+
+def safe(text: str) -> str:
+    """Stop a spreadsheet from running text from the source as a formula."""
+    return f"'{text}" if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
+
+
+def print_results(results: dict[str, Result], report: Callable[[str], None]) -> None:
+    line = "  {:<7}{:<46}{:>6}{:>17}{:>6}{:>8}{:>6}"
+    report(line.format("", "", "Items", "Value", "High", "Medium", "Low"))
+    for control in CONTROLS:
+        result = results[control.ID]
+        if not result.tested:
+            report(f"  {control.ID:<7}{control.NAME:<46}not run, nothing could be tested")
+            continue
+        report(line.format(control.ID, control.NAME, *totals(result.items)))
+        for match in dict.fromkeys(item.match for item in result.items if item.match):
+            items = [item for item in result.items if item.match == match]
+            report(line.format("", f"  {match.replace('_', ' ')}", *totals(items)))
+    # No total value, because one payment can be part of several items.
+    number, _, *severities = totals(ranked(results))
+    report(line.format("", "Total", number, "", *severities))
+
+    report("What was tested")
+    for control in CONTROLS:
+        result = results[control.ID]
+        report(f"  {control.ID:<7}{result.tested:>9,}  {control.TESTS}")
+        for reason, number in result.not_testable.items():
+            report(f"  {'':<7}{number:>9,}  not testable: {reason}")
+
+
+def totals(items: list[Item]) -> tuple[str, ...]:
+    severities = Counter(item.severity for item in items)
+    value = dollars(sum(item.amount_cents for item in items))
+    return (f"{len(items):,}", value, *(f"{severities[level]:,}" for level in reversed(LEVELS)))

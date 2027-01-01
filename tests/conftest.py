@@ -3,7 +3,8 @@ import json
 
 import pytest
 
-from auditpulse.config import PORT
+from auditpulse.build import build
+from auditpulse.config import PORT, PRACTICE, PROJECT_ROOT
 from auditpulse.source import checkbook_la
 from auditpulse.source.checkbook_la import COLUMNS
 
@@ -60,3 +61,16 @@ def save_snapshot(port):
         (port.snapshot / "snapshot.json").write_text(json.dumps(record), encoding="utf-8")
 
     return save
+
+
+@pytest.fixture(scope="session")
+def practice_database(tmp_path_factory):
+    """Build the committed practice files in a temporary folder. Tests must not change it."""
+    folder = tmp_path_factory.mktemp("data")
+    (folder / "practice").mkdir()
+    committed = PROJECT_ROOT / "data" / "practice" / "snapshot"
+    (folder / "practice" / "snapshot").symlink_to(committed)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("auditpulse.config.DATA_DIR", folder)
+        build(PRACTICE, report=lambda text: None)
+        return PRACTICE.database

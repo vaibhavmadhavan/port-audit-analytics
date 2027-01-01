@@ -5,6 +5,7 @@
 !/data/published/
 !/data/agreements/
 /data/agreements/files/
+/data/*/items.*
 *.db
 *.db-*
 

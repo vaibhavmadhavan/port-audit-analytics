@@ -1188,8 +1188,8 @@ def add_below_limit(book: CaseBook) -> None:
         return invoice, ledger.pay([invoice], paid_on)
 
     def pay_in_year(vendor: Vendor, year: int, cents: int, parts: int, text: str) -> None:
-        """Spread an amount over payments inside one calendar year."""
-        first, last = date(year, 1, 12), date(year, 12, 10)
+        """Spread an amount over payments inside one calendar year, or the half of 2017 we have."""
+        first, last = max(date(year, 1, 12), date(2017, 7, 17)), date(year, 12, 10)
         for number, part in enumerate(ledger.split(cents, parts)):
             paid_on = first + (last - first) * number // max(parts - 1, 1)
             pay(vendor, ledger.payday(paid_on, 0, 5), part, text.format(n=number + 1))
@@ -1285,11 +1285,11 @@ def add_below_limit(book: CaseBook) -> None:
         "CT008-06",
         "violation",
         "Coldharbour Fencing",
-        2019,
-        14999999,
+        2018,
+        15000000,
         8,
         "Perimeter fence, run {n}",
-        "The year totals $149,999.99, one cent below the limit.",
+        "The year totals exactly $150,000.00, the most that doesn't need Board approval.",
         other_text="Fence repairs",
     )
     two_ids = ledger.vendor("Yarrowdale Mechanical")
@@ -1376,11 +1376,11 @@ def add_below_limit(book: CaseBook) -> None:
         "CT008-14",
         "near_miss",
         "Greenhithe Plumbing",
-        2022,
-        15100000,
+        2017,
+        14200000,
         8,
         "Water main renewal, stage {n}",
-        "The year totals $151,000, which is above the range.",
+        "The total is $142,000, but the data has only the second half of 2017.",
         other_text="Plumbing repairs",
     )
     year_case(
@@ -1388,10 +1388,10 @@ def add_below_limit(book: CaseBook) -> None:
         "near_miss",
         "Rookhope Insulation",
         2021,
-        15000000,
+        15000001,
         7,
         "Pipe insulation, zone {n}",
-        "The year totals exactly $150,000.00, which is at the limit and not below it.",
+        "The year totals $150,000.01, one cent above the limit.",
         other_text="Insulation repairs",
     )
     year_case(

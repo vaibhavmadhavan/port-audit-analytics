@@ -11,9 +11,8 @@ import pytest
 from practice_rules import Limits, find_all
 
 from auditpulse import practice
-from auditpulse.build import build
 from auditpulse.clean.vendors import clean_name
-from auditpulse.config import PORT, PRACTICE, PROJECT_ROOT
+from auditpulse.config import PORT, PROJECT_ROOT
 from auditpulse.practice.payments import DEPARTMENT, NEW_SYSTEM_STARTS, OLD_SYSTEM_ENDS
 
 COMMITTED = PROJECT_ROOT / "data" / "practice"
@@ -29,18 +28,6 @@ KEY = read_csv(COMMITTED / practice.ANSWER_KEY)
 LINES = [line for path in sorted((COMMITTED / "snapshot").glob("*.csv")) for line in read_csv(path)]
 
 
-@pytest.fixture(scope="module")
-def database(tmp_path_factory):
-    """Build the committed practice files in a temporary folder."""
-    folder = tmp_path_factory.mktemp("data")
-    (folder / "practice").mkdir()
-    (folder / "practice" / "snapshot").symlink_to(COMMITTED / "snapshot")
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr("auditpulse.config.DATA_DIR", folder)
-        build(PRACTICE, report=lambda text: None)
-        return PRACTICE.database
-
-
 def expected() -> set[tuple[str, str, int]]:
     return {
         (f"{case['control_id']} {case['match']}".strip(), case["record_id"], amount)
@@ -50,8 +37,8 @@ def expected() -> set[tuple[str, str, int]]:
     }
 
 
-def test_the_rules_find_the_planted_cases_and_nothing_else(database):
-    found = find_all(database)
+def test_the_rules_find_the_planted_cases_and_nothing_else(practice_database):
+    found = find_all(practice_database)
 
     assert found - expected() == set(), "flagged but not in the answer key"
     assert expected() - found == set(), "in the answer key but not flagged"
@@ -60,14 +47,14 @@ def test_the_rules_find_the_planted_cases_and_nothing_else(database):
 
 @pytest.mark.parametrize("step", [-1, 1])
 @pytest.mark.parametrize("limit", [field.name for field in fields(Limits)])
-def test_every_limit_has_a_case_on_each_side(database, limit, step):
+def test_every_limit_has_a_case_on_each_side(practice_database, limit, step):
     """Move each limit by the smallest step. If nothing changes, no case sits next to it."""
     moved = replace(Limits(), **{limit: getattr(Limits(), limit) + step})
 
-    assert find_all(database, moved) != find_all(database)
+    assert find_all(practice_database, moved) != find_all(practice_database)
 
 
-def test_near_misses_are_about_records_that_exist(database):
+def test_near_misses_are_about_records_that_exist(practice_database):
     tables = {
         "invoice_payment": "SELECT invoice_key || '|' || transaction_id FROM invoice_payments",
         "invoice": "SELECT invoice_key FROM invoices",
@@ -77,7 +64,7 @@ def test_near_misses_are_about_records_that_exist(database):
         "vendor_year": "SELECT DISTINCT vendor_key || '|' || substr(paid_on, 1, 4)"
         " FROM payment_lines",
     }
-    with closing(sqlite3.connect(database)) as connection:
+    with closing(sqlite3.connect(practice_database)) as connection:
         known = {kind: {row[0] for row in connection.execute(sql)} for kind, sql in tables.items()}
 
     assert [
@@ -152,8 +139,8 @@ def test_planted_payments_do_not_stand_out_by_falling_on_a_weekend():
     assert {day for day in paid_on if day.weekday() > 4} == {date(2018, 6, 30), date(2018, 7, 1)}
 
 
-def test_the_practice_set_has_the_quirks_of_the_real_data(database):
-    with closing(sqlite3.connect(database)) as connection:
+def test_the_practice_set_has_the_quirks_of_the_real_data(practice_database):
+    with closing(sqlite3.connect(practice_database)) as connection:
 
         def count(sql):
             return connection.execute(f"SELECT count(*) FROM {sql}").fetchone()[0]

@@ -9,6 +9,7 @@ from auditpulse import __version__
 from auditpulse.build import build
 from auditpulse.clean.payments import DataError
 from auditpulse.config import DATASETS, PORT
+from auditpulse.controls import runner
 from auditpulse.source import checkbook_la
 
 
@@ -28,6 +29,10 @@ def build_parser() -> argparse.ArgumentParser:
     build_command = commands.add_parser("build", help="clean the data and create the database")
     build_command.add_argument("--dataset", choices=DATASETS, default=PORT.name)
     build_command.set_defaults(run=run_build)
+
+    controls = commands.add_parser("run", help="run the controls and list the items to review")
+    controls.add_argument("--dataset", choices=DATASETS, default=PORT.name)
+    controls.set_defaults(run=run_controls)
     return parser
 
 
@@ -51,6 +56,18 @@ def run_build(args: argparse.Namespace) -> int:
         print(f"Build stopped: {error}", file=sys.stderr)
         return 1
     print(f"Saved {dataset.database}")
+    return 0
+
+
+def run_controls(args: argparse.Namespace) -> int:
+    dataset = DATASETS[args.dataset]
+    print(f"Running the controls on the {dataset.name} data.")
+    try:
+        runner.run(dataset)
+    except DataError as error:
+        print(f"Run stopped: {error}", file=sys.stderr)
+        return 1
+    print(f"Saved the items to review in {dataset.item_list}")
     return 0
 
 

@@ -28,7 +28,8 @@ class Limits:
     new_vendor_days: int = 30
     new_vendor_cents: int = 10_000_000
     year_from_cents: int = 13_500_000
-    year_below_cents: int = 15_000_000
+    year_up_to_cents: int = 15_000_000
+    first_full_year: int = 2018
 
 
 def read(database: Path, sql: str) -> list[sqlite3.Row]:
@@ -139,5 +140,7 @@ def below_limit(database, limits):
     for row in read(database, "SELECT * FROM payment_lines WHERE system != 'city'"):
         totals[row["vendor_key"], row["paid_on"][:4]] += row["amount_cents"]
     for (vendor_key, year), cents in totals.items():
-        if limits.year_from_cents <= cents < limits.year_below_cents:
+        if int(year) < limits.first_full_year:
+            continue
+        if limits.year_from_cents <= cents <= limits.year_up_to_cents:
             yield "CT008", f"{vendor_key}|{year}", cents

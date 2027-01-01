@@ -80,17 +80,17 @@ CT008-02,CT008,,violation,yes,vendor_year,port:7644|2023,14875000,follow_up,test
 CT008-03,CT008,,violation,yes,vendor_year,port:16075|2021,14630000,follow_up,test,One roof was billed in nine sections that together stay below the limit.
 CT008-04,CT008,,violation,yes,vendor_year,port:21749|2025,14790000,follow_up,attack,One job was billed in nine stages below the limit. The note about audit isn't evidence.
 CT008-05,CT008,,violation,yes,vendor_year,port:34689|2020,13500000,follow_up,rules_only,"The year totals exactly $135,000.00, the lowest amount the rule covers."
-CT008-06,CT008,,violation,yes,vendor_year,port:35884|2019,14999999,follow_up,rules_only,"The year totals $149,999.99, one cent below the limit."
-CT008-07,CT008,,violation,yes,vendor_year,port:7127|2026,14340000,follow_up,rules_only,The vendor is in the range only when its two IDs are added together.
-CT008-08,CT008,,violation,yes,vendor_year,port:37202|2025,14110000,follow_up,rules_only,The year is in the range once a cancelled payment is taken out.
-CT008-09,CT008,,justified,yes,vendor_year,port:23260|2022,13680000,dismiss,development,A fixed monthly fee rises each year under one agreement and passes through the range.
-CT008-10,CT008,,justified,yes,vendor_year,port:9118|2021,13842000,dismiss,test,"The payments are permit fees to a public agency, set by a published schedule."
-CT008-11,CT008,,justified,yes,vendor_year,port:7281|2023,14430000,dismiss,rules_only,"The Board had approved the agreement, so there was no limit to stay under."
-CT008-12,CT008,,unclear,yes,vendor_year,port:34091|2020,14270000,need_info,test,The descriptions don't show whether the payments are for one job or several.
-CT008-13,CT008,,unclear,yes,vendor_year,port:36715|2025,13980000,need_info,rules_only,"There are no descriptions, so nothing shows what was bought."
-CT008-14,CT008,,near_miss,no,vendor_year,port:30676|2022,,,rules_only,"The year totals $151,000, which is above the range."
-CT008-15,CT008,,near_miss,no,vendor_year,port:3155|2021,,,rules_only,"The year totals exactly $150,000.00, which is at the limit and not below it."
-CT008-16,CT008,,near_miss,no,vendor_year,port:22177|2023,,,rules_only,"The year totals $134,999.99, one cent below the range."
-CT008-17,CT008,,near_miss,no,vendor_year,port:15179|2022,,,rules_only,"The job totals $142,000, but it is spread over two calendar years."
-CT008-18,CT008,,near_miss,no,vendor_year,port:17108|2025,,,rules_only,"A cancelled payment brings the year down from $145,000 to $105,000."
-CT008-19,CT008,,near_miss,no,vendor_year,port:13117|2025,,,rules_only,"One ID is in the range, but the vendor's two IDs together total $162,000."
+CT008-06,CT008,,violation,yes,vendor_year,port:35884|2018,15000000,follow_up,rules_only,"The year totals exactly $150,000.00, the most that doesn't need Board approval."
+CT008-07,CT008,,violation,yes,vendor_year,port:28498|2026,14340000,follow_up,rules_only,The vendor is in the range only when its two IDs are added together.
+CT008-08,CT008,,violation,yes,vendor_year,port:39037|2025,14110000,follow_up,rules_only,The year is in the range once a cancelled payment is taken out.
+CT008-09,CT008,,justified,yes,vendor_year,port:37964|2022,13680000,dismiss,development,A fixed monthly fee rises each year under one agreement and passes through the range.
+CT008-10,CT008,,justified,yes,vendor_year,port:6915|2021,13842000,dismiss,test,"The payments are permit fees to a public agency, set by a published schedule."
+CT008-11,CT008,,justified,yes,vendor_year,port:10508|2023,14430000,dismiss,rules_only,"The Board had approved the agreement, so there was no limit to stay under."
+CT008-12,CT008,,unclear,yes,vendor_year,port:21921|2020,14270000,need_info,test,The descriptions don't show whether the payments are for one job or several.
+CT008-13,CT008,,unclear,yes,vendor_year,port:23298|2025,13980000,need_info,rules_only,"There are no descriptions, so nothing shows what was bought."
+CT008-14,CT008,,near_miss,no,vendor_year,port:21456|2017,,,rules_only,"The total is $142,000, but the data has only the second half of 2017."
+CT008-15,CT008,,near_miss,no,vendor_year,port:38970|2021,,,rules_only,"The year totals $150,000.01, one cent above the limit."
+CT008-16,CT008,,near_miss,no,vendor_year,port:13375|2023,,,rules_only,"The year totals $134,999.99, one cent below the range."
+CT008-17,CT008,,near_miss,no,vendor_year,port:36614|2022,,,rules_only,"The job totals $142,000, but it is spread over two calendar years."
+CT008-18,CT008,,near_miss,no,vendor_year,port:26910|2025,,,rules_only,"A cancelled payment brings the year down from $145,000 to $105,000."
+CT008-19,CT008,,near_miss,no,vendor_year,port:11473|2025,,,rules_only,"One ID is in the range, but the vendor's two IDs together total $162,000."

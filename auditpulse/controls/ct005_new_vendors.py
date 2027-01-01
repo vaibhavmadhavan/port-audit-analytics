@@ -1,41 +1,66 @@
-# Old DataCo version, kept as the starting point for its rewrite.
-# Nothing uses it yet: see docs/plan.md.
-import pandas as pd
+"""CT005: a vendor received large sums before it had a track record."""
 
-TEST_ID   = "CT005"
-TEST_NAME = "New Vendor Risk"
-SEVERITY  = "HIGH"
-RISK      = "Payments to recently registered vendors — insufficient due diligence window"
-LOGIC     = "Vendor registered less than 30 days before the order date, order value above AED 5,000"
+import sqlite3
 
-def run(orders, vendors):
-    orders  = orders.copy()
-    vendors = vendors.copy()
+from auditpulse.controls.base import Item, Limits, Result, count, dollars, long_date, select
 
-    orders['order_date']         = pd.to_datetime(orders['order_date'], errors='coerce')
-    vendors['registration_date'] = pd.to_datetime(vendors['registration_date'], errors='coerce')
+ID = "CT005"
+NAME = "Large early payments to new vendors"
+TESTS = "new vendors"
+# The data starts in July 2017. Vendors seen in its first year may not be new.
+LIMITS: Limits = {"new_from": "2018-07-01", "first_days": 30, "over_cents": 10_000_000}
 
-    # Cross join orders with vendors then filter
-    orders['_key']  = 1
-    vendors['_key'] = 1
-    merged = orders.merge(vendors, on='_key').drop(columns='_key')
+STARTS = """
+WITH starts AS (
+    SELECT vendor_key, min(paid_on) AS first_paid_on
+    FROM payment_lines
+    WHERE system != 'city'
+    GROUP BY vendor_key
+)
+"""
 
-    merged['days_since_reg'] = (merged['order_date'] - merged['registration_date']).dt.days
+LARGE = f"""
+{STARTS}
+SELECT
+    vendor_key,
+    first_paid_on,
+    sum(amount_cents) AS early_cents,
+    count(DISTINCT transaction_id) AS payments
+FROM starts
+JOIN payment_lines USING (vendor_key)
+WHERE system != 'city'
+    AND first_paid_on >= :new_from
+    AND julianday(paid_on) - julianday(first_paid_on) < :first_days
+GROUP BY vendor_key
+HAVING early_cents > :over_cents
+"""
 
-    mask = (
-        (merged['days_since_reg'] >= 0) &
-        (merged['days_since_reg'] < 30) &
-        (merged['sales_amount'] > 5000)
+TESTED = f"{STARTS} SELECT count(*) FROM starts WHERE first_paid_on >= :new_from"
+NOT_NEW = f"{STARTS} SELECT count(*) FROM starts WHERE first_paid_on < :new_from"
+
+
+def run(connection: sqlite3.Connection, limits: Limits) -> Result:
+    not_new = f"vendors first paid before {long_date(limits['new_from'])}"
+    return Result(
+        tested=count(connection, TESTED, limits),
+        not_testable={not_new: count(connection, NOT_NEW, limits)},
+        items=[new_vendor_item(row, limits) for row in select(connection, LARGE, limits)],
     )
-    exceptions = merged[mask].copy()
-    exceptions['test_id']           = TEST_ID
-    exceptions['test_name']         = TEST_NAME
-    exceptions['severity']          = SEVERITY
-    exceptions['issue_description'] = (
-        'Order placed within 30 days of vendor registration with value > AED 5,000'
-    )
 
-    return exceptions[['test_id','test_name','severity','order_id','vendor_id',
-                        'vendor_name','sales_amount','order_date',
-                        'registration_date','days_since_reg',
-                        'issue_description']].head(500)
+
+def new_vendor_item(row: dict, limits: Limits) -> Item:
+    return Item(
+        control_id=ID,
+        match="",
+        vendor_key=row["vendor_key"],
+        record_type="vendor",
+        record_id=row["vendor_key"],
+        related_ids=(),
+        amount_cents=row["early_cents"],
+        base_severity="MEDIUM",
+        reason=(
+            f"First paid on {long_date(row['first_paid_on'])}, and received "
+            f"{dollars(row['early_cents'])} in its first {limits['first_days']} days."
+        ),
+        details={"first_paid_on": row["first_paid_on"], "payments": row["payments"]},
+    )

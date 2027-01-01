@@ -88,14 +88,17 @@ Money is stored in whole cents, in columns ending `_cents`.
 
 | Table | Key columns |
 |---|---|
-| `runs` | `run_id`, `dataset`, `snapshot_id`, `started_at`, `git_commit`, `config_hash` |
-| `control_results` | `run_id`, `control_id`, `tested`, `not_testable`, `item_count` |
-| `items` | `run_id`, `item_id`, `control_id`, `vendor_key`, `entity_type`, `entity_id`, `related_ids`, `amount_cents`, `severity`, `details` |
+| `runs` | `run_id`, `dataset`, `snapshot_id`, `started_at`, `code_version` |
+| `control_results` | `run_id`, `control_id`, `tested`, `not_testable`, `item_count`, `limits` |
+| `items` | `run_id`, `item_id`, `control_id`, `match`, `vendor_key`, `record_type`, `record_id`, `related_ids`, `amount_cents`, `severity`, `reason`, `details` |
 | `memos` | `item_id`, `recommendation`, `summary`, `reasoning`, `evidence`, `missing_information`, `next_step`, `details_hash`, `model`, `runner`, `prompt_version` |
 | `reviews` | `item_id`, `decision`, `reviewer`, `note`, `decided_at` |
 | `quality_results` | `check_id`, `issue_count`, `population`, `blocking` |
 
-An item ID is a hash of the control and the record it flags, so memos and reviews stay attached across runs.
+- **An item ID**, such as `CT001-3f9a1c2b4d`, is a hash of the control, the match and the record it flags, so memos and reviews stay attached across runs.
+- **`match`** says which of CT001's three rules found the item. It's empty for the other controls.
+- **`limits`** holds the numbers and dates each control used, so an old run can still be explained.
+- **`code_version`** is the Git commit. It ends in `-dirty` if files had changed since.
 
 ## Matching payments to agreements
 
@@ -126,7 +129,7 @@ A fictional dataset in the same format as the port data, with its own answer key
 | Item | Amount |
 |---|---|
 | Vendors | 64 |
-| Payment lines | 3,413, worth $45.4 million |
+| Payment lines | 3,398, worth $45.2 million |
 | Agreements | 10, of which 4 have amendments. Added in phase 3. |
 
 It includes the same quirks: a system change, changed vendor IDs, renamed vendors, cancellations, reposted payments, credits, city lines and empty lines. Columns that the project doesn't read are blank, and `department_name` says `FICTIONAL PRACTICE DATA` on every line.

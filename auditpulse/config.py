@@ -26,6 +26,11 @@ class Dataset:
     def database(self) -> Path:
         return self.folder / "auditpulse.db"
 
+    @property
+    def item_list(self) -> Path:
+        """The latest items to review, for a spreadsheet. Never committed."""
+        return self.folder / "items.csv"
+
 
 PRACTICE = Dataset("practice")  # fictional, committed to Git
 PORT = Dataset("port")  # real payments, ignored by Git
