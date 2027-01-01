@@ -29,6 +29,8 @@ def is_ignored(path) -> bool:
         PORT.database,
         PORT.folder / "snapshot" / "payments.csv",
         PORT.folder / "memos" / "item.json",
+        PORT.folder / "answers.json",
+        PORT.folder / "trial.json",
         PROJECT_ROOT / "data" / "agreements" / "files" / "agreement.pdf",
         PROJECT_ROOT / "data" / "unexpected.csv",
         PRACTICE.database,
@@ -46,7 +48,7 @@ def test_private_files_are_ignored(path):
     [
         PRACTICE.folder / "payments.csv",
         PROJECT_ROOT / "data" / "agreements" / "index.csv",
-        PROJECT_ROOT / "data" / "published" / "port_totals.json",
+        PROJECT_ROOT / "data" / "published" / "port_answers.json",
     ],
 )
 def test_public_files_can_be_committed(path):

@@ -1,5 +1,6 @@
 """The README is the first thing people try, so its commands, links and output must be right."""
 
+import json
 import re
 
 import pytest
@@ -20,7 +21,7 @@ def anchors(page) -> set[str]:
 def test_every_command_exists(capsys):
     commands = set(re.findall(r"^auditpulse ([\w-]+)", README, re.MULTILINE))
 
-    assert commands == {"demo", "download", "build", "run"}
+    assert commands == {"demo", "ask", "download", "build", "run"}
     for command in commands:
         with pytest.raises(SystemExit) as exit_info:
             cli.main([command, "--help"])
@@ -46,3 +47,13 @@ def test_the_example_output_is_real(practice, capsys):
 
     assert len(example.splitlines()) > 5
     assert [line for line in example.splitlines() if line not in printed] == []
+
+
+def test_claudes_score_is_the_published_one():
+    port, practice = (
+        json.loads((PROJECT_ROOT / "data" / "published" / f"{name}_answers.json").read_text())
+        for name in ("port", "practice")
+    )
+
+    for kind, right in port["right"].items():
+        assert f"| {kind} | {right} | {practice['right'][kind]} |\n" in README

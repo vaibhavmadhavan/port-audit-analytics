@@ -13,8 +13,8 @@ Flagged records are called **items to review**. The data can't show that anythin
 | CT003 | Purchase orders dated long after the invoice | 409 | $82.6 million |
 | CT005 | Large early payments to new vendors | 94 | $104.7 million |
 | CT008 | Yearly spending just below the approval limit | 72 | $10.2 million |
-| CT006 | Invoices after an agreement ended | Phase 3 | Phase 3 |
-| CT010 | Spending above an agreement's maximum | Phase 3 | Phase 3 |
+| CT006 | Invoices after an agreement ended | Not built | Optional phase 5 |
+| CT010 | Spending above an agreement's maximum | Not built | Optional phase 5 |
 
 That is 927 items from the first five controls: 256 high, 467 medium and 204 low. They come from `auditpulse run` on the 31 December 2026 snapshot, without the city system. The value is the amount to look at, not money lost. Don't add the values together, because one payment can be part of several items.
 
@@ -44,7 +44,7 @@ Two rules always give the same level because of the amounts they look for: every
 - **Boundary:** 7 days apart is flagged and 8 isn't. $1,000.00 is flagged and $999.99 isn't.
 - **Why "exactly two":** regular fees repeat many times. Without this rule, the similar match gives about 1,000 items.
 - **Near miss:** a payment that was cancelled and issued again, or reversed and posted again.
-- **Could be explained by:** separate jobs at the same price, shown in the descriptions.
+- **Could be explained by:** separate jobs at the same price, shown in the descriptions, or a check that was reissued.
 
 ## CT002 Price jumps
 
@@ -80,7 +80,7 @@ Two rules always give the same level because of the amounts they look for: every
 - **Near miss:** an existing vendor with a new ID.
 - **Could be explained by:** grants, government bodies, or a renamed company.
 
-## CT006 Invoice after the agreement ended
+## CT006 Invoice after the agreement ended (phase 5, optional)
 
 - **Risk:** work continues without a valid agreement.
 - **Rule:** an invoice quoting an agreement is dated more than 60 days after its end date, including amendments.
@@ -105,7 +105,7 @@ Two rules always give the same level because of the amounts they look for: every
 - **Near miss:** a yearly total of $150,000.01.
 - **Could be explained by:** steady spending at a similar level every year.
 
-## CT010 Spending above an agreement's maximum
+## CT010 Spending above an agreement's maximum (phase 5, optional)
 
 - **Risk:** more is spent than the Board approved.
 - **Rule:** total net payments quoting an agreement exceed its maximum, using the amendments in force on each payment date.

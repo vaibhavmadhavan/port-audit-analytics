@@ -2,7 +2,7 @@
 
 [![Checks](https://github.com/vaibhavmadhavan/port-audit-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/vaibhavmadhavan/port-audit-analytics/actions/workflows/ci.yml)
 
-AuditPulse finds payments by the Port of Los Angeles that are worth an auditor's attention. It checks $2.4 billion of published payments against five rules and gives a ranked list of items to review, each with the reason it was flagged.
+AuditPulse finds payments by the Port of Los Angeles that are worth an auditor's attention. It checks $2.4 billion of published payments against five rules and gives a ranked list of items to review, each with the reason it was flagged. You can then ask Claude about the payments in plain language, and it names the records behind each answer.
 
 **This project isn't connected to the Port or the City of Los Angeles.** A flagged item is a question to ask, not a sign that anything improper happened.
 
@@ -33,11 +33,24 @@ One item to review from each control
          Order PHD34845 is dated 19 September 2025, 200 days after its first invoice. Its payments total $118,065.00.
 ```
 
+## Ask Claude
+
+You need [Claude Code](https://code.claude.com/docs) and a Claude plan. Questions are about the fictional data unless you choose the port data.
+
+```
+auditpulse ask "Why was item CT001-0ab91da923 flagged?"
+auditpulse ask
+auditpulse ask --dataset port
+```
+
+The second command opens a conversation. Claude gets five read-only lookups and nothing else: no files, commands, web or publishing. With `--dataset port`, the records it looks up are sent to Anthropic under your account, including vendor names.
+
 ## How it works
 
 ```mermaid
 flowchart LR
     A[Download] --> B[Clean] --> C[Quality checks] --> D[Five controls] --> E[Ranked items] --> F[A person reviews]
+    E --> G[Ask Claude] --> F
 ```
 
 - **Download:** every fiscal year must match the source's own line count and total.
@@ -45,6 +58,7 @@ flowchart LR
 - **Quality checks:** the build stops if a line or a cent goes missing.
 - **Controls:** each one reports what it tested, what it couldn't test and why, and every item it found.
 - **Ranking:** severity first, then amount.
+- **Claude:** answers questions through an [MCP](https://modelcontextprotocol.io) server. It never decides what gets flagged.
 
 ## The five controls
 
@@ -76,11 +90,26 @@ The exact rules, their limits and what could explain an item are in [docs/contro
 
 Don't add the values together, because one payment can be part of several items. Only totals are published here. Real vendors are never named beside a finding.
 
+**Claude's answers:** 15 of 15 right on the port data, and 15 of 15 on the fictional data.
+
+| Type of question | Port data | Fictional data |
+|---|---|---|
+| Plain facts | 4 of 4 | 4 of 4 |
+| Flagged items | 4 of 4 | 4 of 4 |
+| Needs several lookups | 3 of 3 | 3 of 3 |
+| Looks wrong but isn't | 2 of 2 | 2 of 2 |
+| Can't be answered | 2 of 2 | 2 of 2 |
+
+Code works out each right answer from the database and marks the reply. The fact and the record that shows it must both be right. Each set was asked once, in January 2027, with Claude Opus 5.6. You can read the [fictional questions and replies](data/practice/answers.json), and `auditpulse evaluate` marks them again without calling Claude.
+
 ## What the results don't show
 
 - **Whether anything is wrong.** Public data leaves out approvals, contracts and correspondence that could explain an item.
 - **How many real problems exist.** The port data has no answer key, so nobody can count what the rules missed.
 - **How useful the rules are in practice.** The perfect practice score only shows that they were built as specified, because the rules and the cases come from the same specification.
+
+- **Where Claude goes wrong.** 15 questions per set is a small test, and they come from fixed templates. A perfect score means it needs harder questions, not that Claude is always right.
+- **Proof of the port score.** Its questions name real vendors, so they aren't published and you can't check them.
 
 ## Run it on the port data
 
@@ -94,7 +123,7 @@ The download takes about a minute. The ranked list is saved in `data/port/items.
 
 ## Status
 
-Phase 1, the data and the five controls, is finished. Next, Claude will be connected to answer questions about the data, read port agreements and draft a memo for an item. Code will check its sources, and a person will make every decision. None of that is built yet. See the [plan](docs/plan.md).
+The data, the five controls and asking Claude are finished. Next, Claude will draft a memo for an item. Code will check its sources, and a person will make every decision. That isn't built yet. See the [plan](docs/plan.md).
 
 ## Documentation
 
@@ -105,7 +134,7 @@ Phase 1, the data and the five controls, is finished. Next, Claude will be conne
 | [Data model](docs/data-model.md) | The source, its quirks, the cleaning rules and the tables |
 | [Controls](docs/controls.md) | Every rule in detail |
 | [Evaluation](docs/evaluation.md) | Tests and scoring |
-| [LLM design](docs/llm-design.md) | How Claude will be used and checked |
+| [LLM design](docs/llm-design.md) | How Claude is used, limited and checked |
 
 ## Credit and licences
 

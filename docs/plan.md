@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: phase 1 finished, 1 January 2027. Next: phase 2, the MCP server.
+Status: phase 2 finished, 2 January 2027. Next: phase 3, memos.
 
 This version replaces the generated vendor ledger with real payments from the Port of Los Angeles.
 
@@ -11,13 +11,13 @@ This version replaces the generated vendor ledger with real payments from the Po
 | [aims.md](aims.md) | Problem, aim, objectives, approach and limits |
 | [architecture.md](architecture.md) | Components, data flow, repo layout, design decisions |
 | [data-model.md](data-model.md) | Source data, its quirks, cleaning rules, tables, practice set |
-| [controls.md](controls.md) | The seven controls, with counts from the real data |
+| [controls.md](controls.md) | The five controls, with counts from the real data, and two optional ones |
 | [llm-design.md](llm-design.md) | MCP tools, agreement extraction, investigator, safety checks |
 | [evaluation.md](evaluation.md) | Tests, scoring and what the scores can't prove |
 
 ## What happens to the original code
 
-The restructure on 31 December 2026 removed four files and moved the other nine. Eight of the moved files have been rewritten. The last one still holds the old DataCo code, and nothing uses it until phase 3. Git keeps every old version.
+The restructure on 31 December 2026 removed four files and moved the other nine. Eight of the moved files have been rewritten. The ninth was removed on 1 January 2027, because the control it was kept for is now optional. Git keeps every old version.
 
 **Removed**
 
@@ -39,7 +39,7 @@ The restructure on 31 December 2026 removed four files and moved the other nine.
 | `control_tests/test_rate_breach.py` | `controls/ct002_price_jumps.py` | Compares with past prices, because contract rates aren't available | **Done** |
 | `control_tests/test_preapproval_payment.py` | `controls/ct003_late_purchase_orders.py` | No approval data, so it checks purchase order timing | **Done** |
 | `control_tests/test_new_vendor_risk.py` | `controls/ct005_new_vendors.py` | Uses first payment, because there's no registration date | **Done** |
-| `control_tests/test_contract_expiry.py` | `controls/ct006_after_agreement_end.py` | Uses end dates from real agreements. | Phase 3 |
+| `control_tests/test_contract_expiry.py` | None | CT006 needs end dates from real agreements, so it would be written from scratch | Removed, phase 5 |
 | `control_tests/test_split_billing.py` | `controls/ct008_below_approval_limit.py` | Uses the port's $150,000 approval limit | **Done** |
 
 DataCo leaves the project completely. The port data now shows the same skill, loading and cleaning messy outside data, and it fits the topic.
@@ -62,45 +62,38 @@ No LLM.
 - [x] Practice results match the answer key: 65 cases flagged and 30 near misses left alone.
 - [x] Port results are close to the counts in [controls.md](controls.md), and any difference is explained.
 
-## Phase 2: MCP server
+The order changed on 1 January 2027, to go deeper on fewer things. Agreements moved from third to an optional fifth phase, because they need the most work by hand and the project is complete without them.
 
-- [ ] Write the evidence lookups once, as ordinary Python functions
-- [ ] Expose them through the MCP server in `explore`, `extract` and `investigate` modes
-- [ ] Add the two save tools with their checks
-- [ ] Write the script that starts a locked-down Claude Code session
+## Phase 2: Ask Claude about the data
 
-**Done when**
-- Claude Code can answer questions about a vendor, invoice or item.
-- Tests confirm that writes to payment data, invented sources and altered quotes are all rejected.
-- A locked-down session that is asked to read the answer key can't do it.
+Built and measured on the port data. The public demo uses the practice set.
 
-## Phase 3: Agreements
-
-**Check first:** at least 12 real agreements must be found and readable. With 8 to 11, continue with a smaller sample and say so. With fewer than 8, use only the fictional agreements.
-
-- [ ] Collect agreements and amendments from the candidate list
-- [ ] Label their key terms by hand **before** running Claude
-- [ ] Extract terms, then combine each agreement with its amendments in code
-- [ ] Add CT006 (after the end date) and CT010 (above the maximum)
+- [x] Write five evidence lookups once, as ordinary Python functions
+- [x] Connect them to Claude Code through an MCP server
+- [x] Start Claude Code with the lookups and nothing else (moved here from phase 3, because the score means nothing if Claude can open the answer key)
+- [x] Write 15 questions with known answers for each dataset, and count how many Claude gets right
 
 **Done when**
-- Extraction has been scored against the hand labels.
-- Practice results match the answer key for all seven controls: 91 flagged and 42 left alone.
-- The report states how much spending the agreement controls cover.
+- [x] Claude Code can answer questions about a vendor, invoice or item, and says which records it used.
+- [x] Tests confirm that payment data can't be changed, and that every shortened list says what it left out.
+- [x] A locked-down session that is asked to read the answer key can't do it.
+- [x] The question score is in the README, whatever it is.
 
-## Phase 4: Investigator
+## Phase 3: Memos
 
+- [ ] Add the tool that saves a memo, with its source and quote checks
 - [ ] Write the investigation prompt and memo format
-- [ ] Tune it on the 14 development cases only
+- [ ] Tune it on the 10 development cases only
 - [ ] Label the real test items by hand, before reading any memos
 - [ ] Run the test and attack cases
 - [ ] Add `auditpulse review`
 
 **Done when**
+- Tests confirm that invented sources and altered quotes are rejected.
 - All test results are in the README, whether or not they meet the targets.
 - Every saved memo passes the source and quote checks.
 
-## Phase 5: Dashboard and deployment
+## Phase 4: Dashboard and deployment
 
 - [ ] Build the pages: overview, items, case detail, accuracy, data quality
 - [ ] Add a public mode with full practice cases and only totals for the port data
@@ -110,6 +103,21 @@ No LLM.
 **Done when**
 - A visitor can follow a practice case from item to evidence to memo without instructions.
 - An automated check confirms that the public build contains no real vendor names, IDs or invoice numbers.
+
+## Phase 5 (optional): Agreements
+
+**Check first:** at least 12 real agreements must be found and readable. With 8 to 11, continue with a smaller sample and say so. With fewer than 8, use only the fictional agreements.
+
+- [ ] Collect agreements and amendments from the candidate list
+- [ ] Label their key terms by hand **before** running Claude
+- [ ] Add the two agreement lookups, and the tool that saves terms with its checks
+- [ ] Extract terms, then combine each agreement with its amendments in code
+- [ ] Add CT006 (after the end date) and CT010 (above the maximum)
+
+**Done when**
+- Extraction has been scored against the hand labels.
+- Practice results match the answer key for all seven controls: 91 flagged and 42 left alone.
+- The report states how much spending the agreement controls cover.
 
 ## Phase 6 (optional): Live investigation
 
@@ -123,16 +131,16 @@ Visitors can investigate practice cases live. This is the first step that needs 
 
 | Task | When | Why it has to be you |
 |---|---|---|
-| Download about 12 agreements in your browser | Any time before phase 3 | The port's document site blocks scripts |
-| Label 3 key terms per agreement | Phase 3 | Scores need answers that didn't come from Claude |
-| Judge up to 21 real items for the investigator test | Phase 4 | Same reason |
-| Judge the top 10 items per control | Phase 4 | Shows whether the controls are useful in practice |
+| Judge the top 10 items per control | Phase 3 | Shows whether the controls are useful in practice |
+| Judge up to 15 real items for the memo test | Phase 3 | Scores need answers that didn't come from Claude |
+| Download about 12 agreements in your browser | Only for phase 5 | The port's document site blocks scripts |
+| Label 3 key terms per agreement | Only for phase 5 | Scores need answers that didn't come from Claude |
 
 ## Risks
 
 | Risk | Response |
 |---|---|
-| Too few agreements can be found | Start looking during phase 1, and use the check at the start of phase 3 |
+| Too few agreements can be found | Phase 5 is optional, and starts with a check |
 | A normal payment looks suspicious because public data is incomplete | Call them "items to review", state what's missing, and keep a person in charge |
 | A real company is linked to a finding in public | Keep port results out of the repo and test the public build |
 | The system change in 2024 creates false duplicates or new vendors | Match vendors by ID and name, and handle repeated rows explicitly |
@@ -157,14 +165,18 @@ Checked on 1 January 2027. **$150,000 is the current limit**, and it has applied
 
 ## Decisions
 
-**Confirmed:** the code and the practice set use the MIT licence. The port data keeps its CC BY 4.0 licence.
+**Confirmed**
+
+- The code and the practice set use the MIT licence. The port data keeps its CC BY 4.0 licence.
+- Claude may look up port payments, but only when you choose the port data. The practice set is the default.
 
 **To confirm:** I'll use these defaults unless you change them.
 
 | Decision | Default |
 |---|---|
 | Real results | Stay on your machine; only totals are published |
-| Hosting | Streamlit Community Cloud. Check its limits before phase 5. |
+| Hosting | Streamlit Community Cloud. Check its limits before phase 4. |
+| Agreements | Optional, after the dashboard |
 
 ## Working method
 

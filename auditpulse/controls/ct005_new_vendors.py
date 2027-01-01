@@ -9,6 +9,13 @@ NAME = "Large early payments to new vendors"
 TESTS = "new vendors"
 # The data starts in July 2017. Vendors seen in its first year may not be new.
 LIMITS: Limits = {"new_from": "2018-07-01", "first_days": 30, "over_cents": 10_000_000}
+RULES = {
+    "": (
+        "a vendor first paid on or after 1 July 2018 receives more than $100,000 in total within "
+        "30 days of its first payment."
+    )
+}
+EXPLANATIONS = "grants, government bodies, or a renamed company."
 
 STARTS = """
 WITH starts AS (

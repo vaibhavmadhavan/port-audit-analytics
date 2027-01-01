@@ -20,7 +20,7 @@ from auditpulse.practice import ANSWER_KEY
 
 def score(report: Callable[[str], None] = print) -> bool:
     """Report the score of the latest practice run, and return whether it is perfect."""
-    with closing(open_database(PRACTICE)) as connection:
+    with closing(open_database(PRACTICE, read_only=True)) as connection:
         items = latest_items(connection)
     with (PRACTICE.folder / ANSWER_KEY).open(encoding="utf-8", newline="") as file:
         key = list(csv.DictReader(file))

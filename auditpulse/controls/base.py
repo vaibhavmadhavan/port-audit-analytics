@@ -2,12 +2,14 @@
 
 A control is a module with these names:
 
-    ID, NAME    such as "CT003" and "Purchase orders dated long after the invoice"
-    TESTS       what it counts as tested, such as "purchase orders"
-    LIMITS      every number and date in its rule, which its SQL uses by name
-    run         run(connection, limits) -> Result
+    ID, NAME        such as "CT003" and "Purchase orders dated long after the invoice"
+    TESTS           what it counts as tested, such as "purchase orders"
+    LIMITS          every number and date in its rule, which its SQL uses by name
+    RULES           its rule in words for each `match`, which is "" if it has only one rule
+    EXPLANATIONS    what could innocently explain an item
+    run             run(connection, limits) -> Result
 
-The rules are explained in docs/controls.md.
+docs/controls.md explains the rules in full. A test keeps its wording and the one here the same.
 """
 
 import hashlib

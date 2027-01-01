@@ -140,6 +140,27 @@ def test_running_needs_a_current_database(port, save_snapshot, capsys):
     assert not port.item_list.exists()
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        "INSERT INTO vendors VALUES ('port:0', '[]', '[]', '2025-01-01')",
+        "UPDATE payment_lines SET amount_cents = 0",
+        "DELETE FROM items",
+        "DROP TABLE items",
+    ],
+)
+def test_a_read_only_database_refuses_every_change(practice, change):
+    runner.run(practice, quiet)
+    before = practice.database.read_bytes()
+
+    with closing(runner.open_database(practice, read_only=True)) as connection:
+        assert connection.execute("SELECT count(*) FROM items").fetchone() == (65,)
+        with pytest.raises(sqlite3.OperationalError, match="readonly"):
+            connection.execute(change)
+
+    assert practice.database.read_bytes() == before
+
+
 def test_run_command(practice, capsys):
     assert cli.main(["run", "--dataset", "practice"]) == 0
 

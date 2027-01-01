@@ -11,6 +11,13 @@ ID = "CT002"
 NAME = "Price jumps"
 TESTS = "purchases"
 LIMITS: Limits = {"rise_over_basis_points": 2_500, "earlier_purchases": 3}
+RULES = {
+    "": (
+        "the unit price is more than 25% above the median of at least 3 earlier purchases of the "
+        "same item, unit and vendor."
+    )
+}
+EXPLANATIONS = "a different specification under the same item code."
 
 # Fuel prices follow the market.
 PURCHASES = """

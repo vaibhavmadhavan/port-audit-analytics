@@ -56,11 +56,13 @@ def run(dataset: Dataset, report: Callable[[str], None] = print) -> None:
     print_results(results, report)
 
 
-def open_database(dataset: Dataset) -> sqlite3.Connection:
+def open_database(dataset: Dataset, read_only: bool = False) -> sqlite3.Connection:
+    """Open a dataset's database. With `read_only`, SQLite refuses every change to it."""
     command = f"Run `auditpulse build --dataset {dataset.name}` first."
     if not dataset.database.exists():
         raise DataError(f"There is no {dataset.name} database yet. {command}")
-    connection = sqlite3.connect(dataset.database)
+    mode = "ro" if read_only else "rw"
+    connection = sqlite3.connect(f"{dataset.database.as_uri()}?mode={mode}", uri=True)
     connection.execute("PRAGMA foreign_keys = ON")
     if not db.columns(connection, "items"):
         connection.close()

@@ -14,6 +14,13 @@ LIMITS: Limits = {
     "approval_limit_cents": 15_000_000,
     "first_full_year": 2018,
 }
+RULES = {
+    "": (
+        "a vendor's net payments in a calendar year are at least $135,000 and no more than "
+        "$150,000."
+    )
+}
+EXPLANATIONS = "steady spending at a similar level every year."
 
 YEARS = """
 WITH years AS (

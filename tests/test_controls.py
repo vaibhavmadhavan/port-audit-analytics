@@ -1,6 +1,7 @@
 """Each control against the answer key, the independent rules and small examples."""
 
 import json
+import re
 import sqlite3
 from contextlib import closing
 from dataclasses import fields, replace
@@ -12,7 +13,7 @@ from practice_rules import Limits, find_all
 from test_practice_set import KEY, expected
 
 from auditpulse.build import build
-from auditpulse.config import PORT
+from auditpulse.config import PORT, PROJECT_ROOT
 from auditpulse.controls import (
     ct001_duplicates,
     ct002_price_jumps,
@@ -102,6 +103,24 @@ def test_controls_and_independent_rules_agree_when_a_limit_moves(practice_databa
 
     assert flagged == find_all(practice_database, replace(Limits(), **{name: moved}))
     assert flagged != expected()
+
+
+@pytest.mark.parametrize("control", CONTROLS, ids=lambda control: control.ID)
+def test_each_control_states_its_rules_as_the_docs_do(control, practice_database):
+    guide = (PROJECT_ROOT / "docs" / "controls.md").read_text(encoding="utf-8")
+    [section] = [part for part in guide.split("\n## ") if part.startswith(control.ID)]
+    points = dict(re.findall(r"^- \*\*(.+?):\*\* (.+?)(?: \*\*Base severity.*)?$", section, re.M))
+    names = {
+        "": "Rule",
+        "exact": "Exact match",
+        "similar": "Similar",
+        "posted_twice": "Posted twice",
+    }
+
+    assert control.RULES == {match: points[names[match]] for match in control.RULES}
+    assert control.EXPLANATIONS == points["Could be explained by"]
+    items = run_all(practice_database)[control.ID].items
+    assert {item.match for item in items} == set(control.RULES)
 
 
 def port_is_built() -> bool:

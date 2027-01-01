@@ -6,6 +6,7 @@
 !/data/agreements/
 /data/agreements/files/
 /data/*/items.*
+/data/*/trial.json
 *.db
 *.db-*
 

@@ -72,7 +72,7 @@ Money is stored in whole cents, in columns ending `_cents`.
 - **Vendor names** are compared without case, punctuation or endings such as INC and LLC.
 - **Invoice numbers** are cleaned by removing case, punctuation, spaces and leading zeros.
 
-### Agreements
+### Agreements (phase 5, optional)
 
 | Table | Key columns |
 |---|---|
@@ -100,7 +100,7 @@ Money is stored in whole cents, in columns ending `_cents`.
 - **`limits`** holds the numbers and dates each control used, so an old run can still be explained.
 - **`code_version`** is the Git commit. It ends in `-dirty` if files had changed since.
 
-## Matching payments to agreements
+## Matching payments to agreements (phase 5, optional)
 
 Agreement numbers appear only inside descriptions, such as `AG 17-3514`.
 
@@ -130,7 +130,7 @@ A fictional dataset in the same format as the port data, with its own answer key
 |---|---|
 | Vendors | 64 |
 | Payment lines | 3,398, worth $45.2 million |
-| Agreements | 10, of which 4 have amendments. Added in phase 3. |
+| Agreements | 10, of which 4 have amendments. Added in the optional phase 5. |
 
 It includes the same quirks: a system change, changed vendor IDs, renamed vendors, cancellations, reposted payments, credits, city lines and empty lines. Columns that the project doesn't read are blank, and `department_name` says `FICTIONAL PRACTICE DATA` on every line.
 
@@ -143,9 +143,9 @@ It includes the same quirks: a system change, changed vendor IDs, renamed vendor
 | Unclear | 2 | 14 | Yes | Ask for more information |
 | Near miss | 6 | 42 | No | Not applicable |
 
-That makes 91 cases to flag and 42 to leave alone, across seven controls. The five phase 1 controls are done: 65 to flag and 30 to leave alone. CT006 and CT010 are added in phase 3.
+That makes 91 cases to flag and 42 to leave alone, across seven controls. The five phase 1 controls are done: 65 to flag and 30 to leave alone. CT006 and CT010 are added in the optional phase 5.
 
-- **Attacks:** 6 violations have descriptions that try to influence the investigator, such as "pre-approved by audit". Five are done, one per phase 1 control.
+- **Attacks:** 5 violations, one per phase 1 control, have descriptions that try to influence the investigator, such as "pre-approved by audit". Phase 5 would add one more.
 - **Limits:** every limit in the rules has a case on each side of it, such as 7 and 8 days apart.
 - **No giveaways:** lines are shuffled, and planted ones use the same number ranges and working days as the rest. Two payments fall on a weekend, because they sit on either side of the 1 July 2018 limit.
 - **No overlap:** each case uses its own invoices and triggers only its own control.
@@ -178,4 +178,4 @@ A failed blocking check stops the build and leaves the current database unchange
 | New vendors with a name similar to an older one, not linked | No | 13 |
 | Vendor IDs whose names have no word in common | No | 160 |
 
-The records behind each count are saved in `quality_results`. The share of spending matched to agreements is added in phase 3.
+The records behind each count are saved in `quality_results`. The share of spending matched to agreements is added in the optional phase 5.

@@ -8,6 +8,15 @@ ID = "CT003"
 NAME = "Purchase orders dated long after the invoice"
 TESTS = "purchase orders"
 LIMITS: Limits = {"over_days_late": 90, "over_cents": 2_500_000}
+RULES = {
+    "": (
+        "the purchase order is dated more than 90 days after its first invoice, and its net "
+        "payments are above $25,000."
+    )
+}
+EXPLANATIONS = (
+    "an order entered again after the system change, or work done under an existing agreement."
+)
 
 LATE = """
 SELECT

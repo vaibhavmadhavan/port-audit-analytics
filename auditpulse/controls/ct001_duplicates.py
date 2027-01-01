@@ -9,6 +9,24 @@ ID = "CT001"
 NAME = "Possible duplicate payments"
 TESTS = "payments"
 LIMITS: Limits = {"similar_from_cents": 100_000, "similar_within_days": 7}
+RULES = {
+    "exact": (
+        "the same vendor, cleaned invoice number and amount appear in more than one payment, and "
+        "none of them was cancelled. A cancelled payment is one that nets to zero, because the "
+        "source's own label is unreliable."
+    ),
+    "similar": (
+        "a vendor has exactly two invoices for the same total of $1,000 or more, with different "
+        "numbers and dates no more than 7 days apart."
+    ),
+    "posted_twice": (
+        "one payment ID was posted in full on two dates, so its net is exactly twice its first "
+        "posting."
+    ),
+}
+EXPLANATIONS = (
+    "separate jobs at the same price, shown in the descriptions, or a check that was reissued."
+)
 
 # The same vendor, cleaned invoice number and amount in more than one payment.
 EXACT = """

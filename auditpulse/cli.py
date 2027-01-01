@@ -3,15 +3,22 @@
 import argparse
 import sys
 from collections.abc import Sequence
+from contextlib import closing
 from decimal import Decimal
 
 from auditpulse import __version__
+from auditpulse.audit_mcp.server import create_server
 from auditpulse.build import build
 from auditpulse.clean.payments import DataError
-from auditpulse.config import DATASETS, PORT, PRACTICE
+from auditpulse.config import DATASETS, PORT, PRACTICE, Dataset
 from auditpulse.controls import runner
+from auditpulse.evals.evaluate import evaluate
 from auditpulse.evals.score import score
+from auditpulse.evidence.lookups import latest_run
+from auditpulse.llm import claude_code
 from auditpulse.source import checkbook_la
+
+SENT = "The records Claude looks up, including vendor names, will be sent to Anthropic."
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -42,6 +49,24 @@ def build_parser() -> argparse.ArgumentParser:
         "score", help="compare the latest practice run with the answer key"
     )
     score_command.set_defaults(run=run_score)
+
+    ask = commands.add_parser("ask", help="ask Claude about the payments and the items")
+    ask.add_argument("question", nargs="?", help="leave it out to open a conversation")
+    ask.add_argument("--dataset", choices=DATASETS, default=PRACTICE.name)
+    ask.set_defaults(run=run_ask)
+
+    evaluate_command = commands.add_parser(
+        "evaluate", help="ask Claude the questions with known answers and mark its replies"
+    )
+    evaluate_command.add_argument("--dataset", choices=DATASETS, default=PRACTICE.name)
+    evaluate_command.add_argument(
+        "--trial", action="store_true", help="use the 5 trial questions instead of the 15 scored"
+    )
+    evaluate_command.set_defaults(run=run_evaluation)
+
+    serve = commands.add_parser("serve-mcp", help="offer the lookups to Claude over MCP")
+    serve.add_argument("--dataset", choices=DATASETS, default=PRACTICE.name)
+    serve.set_defaults(run=run_server)
     return parser
 
 
@@ -89,6 +114,49 @@ def run_score(args: argparse.Namespace) -> int:
         return 1
     print("The score is perfect." if perfect else "The score isn't perfect.")
     return 0 if perfect else 1
+
+
+def run_ask(args: argparse.Namespace) -> int:
+    dataset = DATASETS[args.dataset]
+    if dataset == PORT:
+        print(SENT)
+    else:
+        print("This uses the fictional data. Add --dataset port to ask about the real payments.")
+    try:
+        check_for_items(dataset)
+        if args.question is None:
+            print("The first time, Claude Code asks whether you trust an empty folder. Choose Yes.")
+            return claude_code.talk(dataset)
+        print(f"\n{claude_code.ask(dataset, args.question).text}")
+    except (DataError, claude_code.ClaudeError) as error:
+        print(f"Couldn't ask Claude: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def check_for_items(dataset: Dataset) -> None:
+    """Stop before starting Claude if there is nothing to look up."""
+    with closing(runner.open_database(dataset, read_only=True)) as connection:
+        latest_run(connection)
+
+
+def run_evaluation(args: argparse.Namespace) -> int:
+    dataset = DATASETS[args.dataset]
+    print(f"Scoring Claude's answers about the {dataset.name} data.")
+    if dataset == PORT:
+        print(SENT)
+    try:
+        check_for_items(dataset)
+        evaluate(dataset, args.trial)
+    except (DataError, claude_code.ClaudeError) as error:
+        print(f"Scoring stopped: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def run_server(args: argparse.Namespace) -> int:
+    create_server(DATASETS[args.dataset]).run()
+    return 0
 
 
 def run_demo(args: argparse.Namespace) -> int:
