@@ -51,7 +51,7 @@ This is the finished layout. Folders are added when their first file is written.
 
 ```
 port-audit-analytics/
-├── README.md
+├── README.md, LICENSE
 ├── pyproject.toml
 ├── docs/
 ├── auditpulse/                 installable package
@@ -94,11 +94,11 @@ These are the planned commands. Run `auditpulse --help` to see which ones exist 
 
 | Command | What it does |
 |---|---|
-| `auditpulse demo` | Build, run and score the practice set, offline |
+| `auditpulse demo` | Build, run and score the practice set, offline, and show some of the items |
 | `auditpulse download` | Fetch the port data and record a snapshot |
 | `auditpulse build` | Clean the data, create the database, run quality checks |
 | `auditpulse run` | Run the controls, record a new run and save the ranked items in `items.csv` |
-| `auditpulse score` | Compare practice results with the answer key |
+| `auditpulse score` | Compare the latest practice run with the answer key. Fails unless the score is perfect. |
 | `auditpulse agreements candidates` | List agreements worth collecting |
 | `auditpulse agreements add FILE --serial 3726` | Add a document to the index |
 | `auditpulse extract [--limit 3]` | Extract terms from documents with no current result |

@@ -2,7 +2,6 @@
 
 import csv
 import json
-import shutil
 import sqlite3
 from contextlib import closing
 
@@ -12,21 +11,11 @@ from conftest import line
 from auditpulse import cli
 from auditpulse.build import build
 from auditpulse.clean.payments import DataError
-from auditpulse.config import PRACTICE
 from auditpulse.controls import ct008_below_approval_limit, runner
 
 
 def quiet(text):
     pass
-
-
-@pytest.fixture
-def practice(practice_database, tmp_path, monkeypatch):
-    """A copy of the practice database that a test can change."""
-    monkeypatch.setattr("auditpulse.config.DATA_DIR", tmp_path)
-    PRACTICE.folder.mkdir()
-    shutil.copy(practice_database, PRACTICE.database)
-    return PRACTICE
 
 
 def query(dataset, sql):

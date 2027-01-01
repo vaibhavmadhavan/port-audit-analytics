@@ -161,6 +161,17 @@ def write_list(path: Path, items: list[Item], names: dict[str, str]) -> None:
     temporary.replace(path)
 
 
+def print_examples(dataset: Dataset, report: Callable[[str], None] = print) -> None:
+    """Show the highest ranked item of each control in the latest list."""
+    with dataset.item_list.open(encoding="utf-8-sig", newline="") as file:
+        rows = list(csv.DictReader(file))
+    for control in CONTROLS:
+        for row in [row for row in rows if row["control"] == control.ID][:1]:
+            amount = f"${Decimal(row['amount']):,.2f}"
+            report(f"  {row['control']}  {row['severity']:<6}  {row['vendor']}, {amount}")
+            report(f"         {row['reason']}")
+
+
 def safe(text: str) -> str:
     """Stop a spreadsheet from running text from the source as a formula."""
     return f"'{text}" if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text

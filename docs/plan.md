@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: phase 1 in progress, 1 January 2027. Done: the download, the cleaned tables, the practice set and the five controls. Next: scoring, the demo command, CI and a README.
+Status: phase 1 finished, 1 January 2027. Next: phase 2, the MCP server.
 
 This version replaces the generated vendor ledger with real payments from the Port of Los Angeles.
 
@@ -54,10 +54,10 @@ No LLM.
 - [x] Build the practice set and its answer key, for the five phase 1 controls
 - [x] Rewrite CT001, CT002, CT003, CT005 and CT008
 - [x] Add run history, severity, amounts and stable item IDs
-- [ ] Add tests, scoring, CI and a README
+- [x] Add tests, scoring, CI and a README
 
 **Done when**
-- [ ] `auditpulse demo` works offline on a fresh clone, using the practice set.
+- [x] `auditpulse demo` works offline on a fresh clone, using the practice set.
 - [x] The downloaded data matches the source's row count and total for every fiscal year.
 - [x] Practice results match the answer key: 65 cases flagged and 30 near misses left alone.
 - [x] Port results are close to the counts in [controls.md](controls.md), and any difference is explained.
@@ -155,14 +155,15 @@ Checked on 1 January 2027. **$150,000 is the current limit**, and it has applied
 - **Still $150,000 in October 2026:** a [copy of the code dated 27 October 2026](https://gocodebook.com/library/us/ca/los-angeles/administrative-code/division-10-contracts/chapter-1-contracts-general/article-1-contracts-requirements) shows no such increase. Check again before publishing results, because the request may still go through.
 - **Not confirmed:** the code says what the Board *may* allow. The Board's own resolution is on the port's site, which blocks scripts. Its [April 2023 agenda](https://portoflosangeles.org/commission/agenda-archive-and-videos/agendas/2023/04132023-regular-agenda) describes a $150,000 limit, but I have only seen extracts in search results.
 
-## Decisions to confirm
+## Decisions
 
-I'll use these defaults unless you change them.
+**Confirmed:** the code and the practice set use the MIT licence. The port data keeps its CC BY 4.0 licence.
+
+**To confirm:** I'll use these defaults unless you change them.
 
 | Decision | Default |
 |---|---|
 | Real results | Stay on your machine; only totals are published |
-| Code licence | MIT. The data keeps its CC BY 4.0 licence. |
 | Hosting | Streamlit Community Cloud. Check its limits before phase 5. |
 
 ## Working method

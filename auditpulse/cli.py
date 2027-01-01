@@ -8,8 +8,9 @@ from decimal import Decimal
 from auditpulse import __version__
 from auditpulse.build import build
 from auditpulse.clean.payments import DataError
-from auditpulse.config import DATASETS, PORT
+from auditpulse.config import DATASETS, PORT, PRACTICE
 from auditpulse.controls import runner
+from auditpulse.evals.score import score
 from auditpulse.source import checkbook_la
 
 
@@ -17,6 +18,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="auditpulse", description="Review port payments.")
     parser.add_argument("--version", action="version", version=f"auditpulse {__version__}")
     commands = parser.add_subparsers(title="commands", metavar="COMMAND")
+
+    demo = commands.add_parser("demo", help="build, run and score the fictional practice set")
+    demo.set_defaults(run=run_demo, dataset=PRACTICE.name)
 
     download = commands.add_parser("download", help="fetch the port data and record a snapshot")
     download.add_argument(
@@ -33,6 +37,11 @@ def build_parser() -> argparse.ArgumentParser:
     controls = commands.add_parser("run", help="run the controls and list the items to review")
     controls.add_argument("--dataset", choices=DATASETS, default=PORT.name)
     controls.set_defaults(run=run_controls)
+
+    score_command = commands.add_parser(
+        "score", help="compare the latest practice run with the answer key"
+    )
+    score_command.set_defaults(run=run_score)
     return parser
 
 
@@ -68,6 +77,28 @@ def run_controls(args: argparse.Namespace) -> int:
         print(f"Run stopped: {error}", file=sys.stderr)
         return 1
     print(f"Saved the items to review in {dataset.item_list}")
+    return 0
+
+
+def run_score(args: argparse.Namespace) -> int:
+    print("Scoring the latest practice run against the answer key.")
+    try:
+        perfect = score()
+    except DataError as error:
+        print(f"Scoring stopped: {error}", file=sys.stderr)
+        return 1
+    print("The score is perfect." if perfect else "The score isn't perfect.")
+    return 0 if perfect else 1
+
+
+def run_demo(args: argparse.Namespace) -> int:
+    print("This demo uses fictional vendors and payments.")
+    for step in (run_build, run_controls, run_score):
+        print()
+        if step(args):
+            return 1
+    print("\nOne item to review from each control")
+    runner.print_examples(PRACTICE)
     return 0
 
 

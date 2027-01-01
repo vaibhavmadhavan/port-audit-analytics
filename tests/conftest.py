@@ -1,5 +1,6 @@
 import csv
 import json
+import shutil
 
 import pytest
 
@@ -74,3 +75,15 @@ def practice_database(tmp_path_factory):
         patch.setattr("auditpulse.config.DATA_DIR", folder)
         build(PRACTICE, report=lambda text: None)
         return PRACTICE.database
+
+
+@pytest.fixture
+def practice(practice_database, tmp_path, monkeypatch):
+    """The practice set in a temporary folder, with a database that a test can change."""
+    committed = PROJECT_ROOT / "data" / "practice"
+    monkeypatch.setattr("auditpulse.config.DATA_DIR", tmp_path)
+    PRACTICE.folder.mkdir()
+    for name in ("snapshot", "answer_key.csv"):
+        (PRACTICE.folder / name).symlink_to(committed / name)
+    shutil.copy(practice_database, PRACTICE.database)
+    return PRACTICE

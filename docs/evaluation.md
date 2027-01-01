@@ -16,7 +16,7 @@ Tests check that the code works. Evaluation measures how good the results are.
 | Public build | It contains no real vendor names, IDs or invoice numbers |
 | Fresh setup | `auditpulse demo` works from a clean clone, offline |
 
-CI uses the practice set and saved results, so it never downloads the port data or calls Claude.
+CI (`.github/workflows/ci.yml`) runs every test and `auditpulse demo` on each push, on Python 3.12 and 3.14. It uses the practice set and saved results, so it never downloads the port data or calls Claude.
 
 ## Scoring the controls
 
@@ -27,7 +27,7 @@ CI uses the practice set and saved results, so it never downloads the port data 
 | Phase 1 | CT001, CT002, CT003, CT005, CT008 | 65 | 30 |
 | Phase 3 | All seven | 91 | 42 |
 
-Both should be perfect. Any difference is a bug, in the control or in the answer key. A second, plain version of the rules in `tests/practice_rules.py` checks both. The controls, this version and the key agree on the practice set. The controls and this version also agree on every port item, and when any limit is moved by the smallest step.
+`auditpulse score` compares the latest run with the answer key and lists every difference. Both should be perfect. Any difference is a bug, in the control or in the answer key. A second, plain version of the rules in `tests/practice_rules.py` checks both. The controls, this version and the key agree on the practice set. The controls and this version also agree on every port item, and when any limit is moved by the smallest step.
 
 ### Port data: are the results useful?
 
