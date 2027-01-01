@@ -106,7 +106,14 @@ def download(folder: Path, refresh: bool = False, report: Callable[[str], None] 
                 pool.shutdown(cancel_futures=True)
                 raise
 
-        record = snapshot_record(years, source_updated)
+        record = snapshot_record(
+            years,
+            source=DATASET_URL,
+            filter=PORT_FILTER,
+            licence=LICENCE,
+            downloaded_at=datetime.now(UTC).isoformat(timespec="seconds"),
+            source_updated_at=source_updated,
+        )
         (new / "snapshot.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
         if snapshot.exists():
             snapshot.rename(unused_name(folder, snapshot))
@@ -191,14 +198,11 @@ def count_file(path: Path) -> Totals:
     return Totals(row_count, total)
 
 
-def snapshot_record(years: list[YearFile], source_updated: str) -> dict:
+def snapshot_record(years: list[YearFile], **about: str) -> dict:
+    """Describe a set of files. `about` says where they came from and when."""
     fingerprint = "\n".join(f"{year.file} {year.sha256}" for year in years)
     return {
-        "source": DATASET_URL,
-        "filter": PORT_FILTER,
-        "licence": LICENCE,
-        "downloaded_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "source_updated_at": source_updated,
+        **about,
         "row_count": sum(year.row_count for year in years),
         "total": str(sum(Decimal(year.total) for year in years)),
         "sha256": hashlib.sha256(fingerprint.encode()).hexdigest(),

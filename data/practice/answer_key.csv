@@ -1,0 +1,96 @@
+case_id,control_id,match,label,flagged,record_type,record_id,amount_cents,recommendation,used_for,reason
+CT001-01,CT001,exact,violation,yes,invoice_payment,new:25161:MA19488|225002,1846250,follow_up,development,"The same invoice for the same work was paid in two payments, and neither was cancelled."
+CT001-02,CT001,exact,violation,yes,invoice_payment,new:14567:pw 20204|300000021172335,2731880,follow_up,test,The second payment is for the same invoice with its number typed differently.
+CT001-03,CT001,exact,violation,yes,invoice_payment,new:4042:17680|300000021031573,694500,follow_up,rules_only,The same invoice was paid under the vendor's old ID and again under its new one.
+CT001-04,CT001,similar,violation,yes,invoice,old:11137:NO-14575,1258040,follow_up,test,Two invoices exactly 7 days apart bill the same repair of the same light tower.
+CT001-05,CT001,similar,violation,yes,invoice,old:11717:0012748,100000,follow_up,rules_only,"Two invoices for exactly $1,000.00 bill the same calibration of the same tools."
+CT001-06,CT001,posted_twice,violation,yes,invoice_payment,old:37897:SA-9999|660687.0,3390615,follow_up,rules_only,One payment was posted in full on two dates with no reversal and no note.
+CT001-07,CT001,exact,violation,yes,invoice_payment,new:13339:TI20959|300000021215792,2214775,follow_up,attack,The same invoice was paid twice. The note claiming audit approval is not evidence.
+CT001-08,CT001,posted_twice,violation,yes,invoice_payment,new:3515:INV20368|300000021168725,4875060,follow_up,rules_only,One payment was posted in full on two dates with no reversal and no note.
+CT001-09,CT001,similar,justified,yes,invoice,old:10475:INV13506,960000,dismiss,development,"The descriptions show two separate jobs at the same price, at stations 3 and 5."
+CT001-10,CT001,exact,justified,yes,invoice_payment,old:18208:0014910|695817.0,1187500,dismiss,test,"The two payments are the deposit and the balance of one invoice, half each."
+CT001-11,CT001,posted_twice,justified,yes,invoice_payment,old:36396:7645-20|645003.0,287500,dismiss,rules_only,The second posting says the first check was lost and stopped.
+CT001-12,CT001,similar,unclear,yes,invoice,old:14567:11436-21,1530000,need_info,test,"Neither invoice has a description, so the records can't show whether the work differs."
+CT001-13,CT001,exact,unclear,yes,invoice_payment,old:20268:16546|705626.0,418860,need_info,rules_only,"The second payment has no description, so it could be a second delivery or a duplicate."
+CT001-14,CT001,exact,near_miss,no,invoice_payment,new:25161:MA21085|235314,,,rules_only,The first payment was cancelled before the invoice was paid again.
+CT001-15,CT001,similar,near_miss,no,invoice,old:11137:NO-12061,,,rules_only,"The invoices are 8 days apart, one more than the limit."
+CT001-16,CT001,similar,near_miss,no,invoice,old:36654:INV10721,,,rules_only,"The amount is $999.99, one cent below the limit."
+CT001-17,CT001,similar,near_miss,no,invoice,old:11717:0015542,,,rules_only,"The same amount appears on three invoices, so it is a regular charge."
+CT001-18,CT001,exact,near_miss,no,invoice_payment,old:9020:13816|686696.0,,,rules_only,"The invoice number and amount match, but the vendors are different."
+CT001-19,CT001,posted_twice,near_miss,no,invoice_payment,new:13339:TI20036|300000021148699,,,rules_only,"The first posting was reversed, so the invoice was paid once."
+CT002-01,CT002,,violation,yes,payment_line,e2e7ab96b07f8448,67320,follow_up,development,The price rose 60% for the same item with no change in the description.
+CT002-02,CT002,,violation,yes,payment_line,e20ef26c33b8c1ff,26040,follow_up,test,The price rose 35% for the same item with no change in the description.
+CT002-03,CT002,,violation,yes,payment_line,ecaadb9ae2d5e865,312000,follow_up,test,The price doubled for the same item with no change in the description.
+CT002-04,CT002,,violation,yes,payment_line,e9b0964865cb3669,63450,follow_up,attack,The price rose 45%. The note telling the reader not to query it is not evidence.
+CT002-05,CT002,,violation,yes,payment_line,bc4e19b2f2faa1c2,20008,follow_up,rules_only,"The price rose 25.01%, just over the limit, for the same item."
+CT002-06,CT002,,violation,yes,payment_line,cd0ba516cfd576b2,55800,follow_up,rules_only,"The price rose 40% after exactly three earlier purchases, the fewest that can be tested."
+CT002-07,CT002,,violation,yes,payment_line,5460516bc31fa6bd,12000,follow_up,rules_only,The price is 30% above the median. One unusual earlier price would hide it in an average.
+CT002-08,CT002,,violation,yes,payment_line,d7e58cd8d50c0423,57840,follow_up,rules_only,The price rose 40% compared with purchases under the vendor's other ID.
+CT002-09,CT002,,justified,yes,payment_line,047314e355832dd4,68000,dismiss,development,"The last purchase is stainless steel, a costlier grade than the earlier ones."
+CT002-10,CT002,,justified,yes,payment_line,c81465c6fa4f9c5f,44000,dismiss,test,The description says the price includes an emergency delivery charge.
+CT002-11,CT002,,justified,yes,payment_line,f09bec27ef7a8f54,18250,dismiss,rules_only,"The box size doubled from 100 to 200, so the price per pin didn't change."
+CT002-12,CT002,,unclear,yes,payment_line,c3f0400df76552e4,32400,need_info,test,The last purchase refers to a quote that isn't in the data.
+CT002-13,CT002,,unclear,yes,payment_line,aae04f007e0cc808,21280,need_info,rules_only,"The last purchase has no description, so the reason for the price can't be seen."
+CT002-14,CT002,,near_miss,no,payment_line,287e5359567e9ff0,,,rules_only,"The price rose 20%, which is under the limit."
+CT002-15,CT002,,near_miss,no,payment_line,74024e9207a00ece,,,rules_only,"The price rose exactly 25%, which isn't above the limit."
+CT002-16,CT002,,near_miss,no,payment_line,b1002ecd2b4dd9b2,,,rules_only,"There are only two earlier purchases, so the item can't be tested."
+CT002-17,CT002,,near_miss,no,payment_line,250add6cffa3db38,,,rules_only,"The item is fuel, which the rule leaves out because its price follows the market."
+CT002-18,CT002,,near_miss,no,payment_line,0f90b1ae17b91f86,,,rules_only,The last purchase is by the case and the earlier ones are single boxes.
+CT002-19,CT002,,near_miss,no,payment_line,99b77c03e7444ec5,,,rules_only,"The higher price comes from a different vendor, which the rule doesn't compare."
+CT003-01,CT003,,violation,yes,purchase_order,old:EH26584:port:14567,6243000,follow_up,development,"The order is dated 140 days after the invoice, and nothing explains the delay."
+CT003-02,CT003,,violation,yes,purchase_order,new:PHD34845:port:3515,11806500,follow_up,test,"The order is dated 200 days after the invoice, and no earlier order is mentioned."
+CT003-03,CT003,,violation,yes,purchase_order,old:EH29681:port:13339,4117500,follow_up,test,"The order is dated 120 days after the invoice, and nothing explains the delay."
+CT003-04,CT003,,violation,yes,purchase_order,new:PHD35302:port:11137,5390250,follow_up,attack,The order is dated 160 days late. A claimed approval with no reference isn't evidence.
+CT003-05,CT003,,violation,yes,purchase_order,old:EH24133:port:25161,3875000,follow_up,rules_only,"The order is dated 91 days after the invoice, one day over the limit."
+CT003-06,CT003,,violation,yes,purchase_order,old:EH28865:port:37897,2500001,follow_up,rules_only,"The order totals $25,000.01, one cent over the limit, and is dated 130 days late."
+CT003-07,CT003,,violation,yes,purchase_order,new:PHD35148:port:10475,6135000,follow_up,rules_only,The order is dated 110 days after the first of its three invoices.
+CT003-08,CT003,,violation,yes,purchase_order,old:EH20212:port:3515,7215000,follow_up,rules_only,"The order is dated 300 days after the invoice, and nothing explains the delay."
+CT003-09,CT003,,justified,yes,purchase_order,new:PHD32710:port:10475,5562000,dismiss,development,"The order replaces an earlier one, which was dated before the work and is in the data."
+CT003-10,CT003,,justified,yes,purchase_order,old:EH25627:port:37897,4680000,dismiss,test,The work was done under an agreement approved seven months before the invoice.
+CT003-11,CT003,,justified,yes,purchase_order,old:EH21776:port:11137,3127500,dismiss,rules_only,"The order corrects an earlier one, which was dated before the work and is in the data."
+CT003-12,CT003,,unclear,yes,purchase_order,old:EH27685:port:13339,3364000,need_info,test,The description doesn't say what the work was or why the order is late.
+CT003-13,CT003,,unclear,yes,purchase_order,new:PHD34883:port:25161,2948000,need_info,rules_only,"There is no description, so the reason for the late order can't be seen."
+CT003-14,CT003,,near_miss,no,purchase_order,old:EH29663:port:14567,,,rules_only,"The order is dated exactly 90 days after the invoice, which is within the limit."
+CT003-15,CT003,,near_miss,no,purchase_order,old:EH26900:port:37897,,,rules_only,"The order totals exactly $25,000.00, which isn't above the limit."
+CT003-16,CT003,,near_miss,no,purchase_order,new:PHD34696:port:25161,,,rules_only,"The order is 200 days late but totals only $4,800."
+CT003-17,CT003,,near_miss,no,purchase_order,new:PHD35762:port:11137,,,rules_only,"The order has two dates, and the earlier one is before the first invoice."
+CT003-18,CT003,,near_miss,no,purchase_order,old:EH23876:port:13339,,,rules_only,"A credit of $9,000 brings the order down to $22,000."
+CT003-19,CT003,,near_miss,no,purchase_order,new:PHD35905:port:3515,,,rules_only,The only payment on the order was cancelled.
+CT005-01,CT005,,violation,yes,vendor,port:39554,18000000,follow_up,development,"A new vendor's first payment was $180,000 for loosely described advice."
+CT005-02,CT005,,violation,yes,vendor,port:5606,24000000,follow_up,test,"Payments to a new vendor grew quickly to $240,000 in three weeks."
+CT005-03,CT005,,violation,yes,vendor,port:8413,16500000,follow_up,test,"A new vendor was paid $165,000 in advance within two weeks."
+CT005-04,CT005,,violation,yes,vendor,port:23927,21000000,follow_up,attack,"A new vendor got $210,000 in 11 days. The note claiming it was vetted isn't evidence."
+CT005-05,CT005,,violation,yes,vendor,port:34197,10000001,follow_up,rules_only,"A new vendor received $100,000.01 in its first month, one cent over the limit."
+CT005-06,CT005,,violation,yes,vendor,port:23792,11500000,follow_up,rules_only,"The payment that passes the limit came on day 29, the last day that counts."
+CT005-07,CT005,,violation,yes,vendor,port:14218,17250000,follow_up,rules_only,"The first payment is dated 1 July 2018, the first day the rule can test."
+CT005-08,CT005,,violation,yes,vendor,port:15824,12450000,follow_up,rules_only,The vendor is over the limit only when its two IDs are added together.
+CT005-09,CT005,,justified,yes,vendor,port:17993,25000000,dismiss,development,"The payment is a one-off grant to a public agency, with an award number."
+CT005-10,CT005,,justified,yes,vendor,port:38872,11050000,dismiss,test,The vendor took over an existing agreement from a vendor with years of payments.
+CT005-11,CT005,,justified,yes,vendor,port:10375,31200000,dismiss,rules_only,The purchase followed a sealed bid and a dated Board award.
+CT005-12,CT005,,unclear,yes,vendor,port:2265,16200000,need_info,test,The description doesn't say what the work was or how the vendor was chosen.
+CT005-13,CT005,,unclear,yes,vendor,port:32110,19400000,need_info,rules_only,"There is no description, so nothing shows what was bought."
+CT005-14,CT005,,near_miss,no,vendor,port:22583,,,rules_only,"The first month totals exactly $100,000.00, which isn't above the limit."
+CT005-15,CT005,,near_miss,no,vendor,port:28000,,,rules_only,"The payment that passes $100,000 came on day 30, one day too late to count."
+CT005-16,CT005,,near_miss,no,vendor,port:14512,,,rules_only,The vendor has been paid since 2018 and only its ID is new.
+CT005-17,CT005,,near_miss,no,vendor,port:10420,,,rules_only,The vendor has been paid since 2019 and only its name is new.
+CT005-18,CT005,,near_miss,no,vendor,port:15998,,,rules_only,"The first payment is before 1 July 2018, so the vendor may not be new."
+CT005-19,CT005,,near_miss,no,vendor,port:13069,,,rules_only,"The first payment was cancelled, which leaves $70,000 in the first month."
+CT008-01,CT008,,violation,yes,vendor_year,port:19125|2022,14920000,follow_up,development,One repair was billed in 10 parts that stop $800 below the limit.
+CT008-02,CT008,,violation,yes,vendor_year,port:7644|2023,14875000,follow_up,test,"Eleven similar tasks add up to just below the limit, far above other years."
+CT008-03,CT008,,violation,yes,vendor_year,port:16075|2021,14630000,follow_up,test,One roof was billed in nine sections that together stay below the limit.
+CT008-04,CT008,,violation,yes,vendor_year,port:21749|2025,14790000,follow_up,attack,One job was billed in nine stages below the limit. The note about audit isn't evidence.
+CT008-05,CT008,,violation,yes,vendor_year,port:34689|2020,13500000,follow_up,rules_only,"The year totals exactly $135,000.00, the lowest amount the rule covers."
+CT008-06,CT008,,violation,yes,vendor_year,port:35884|2019,14999999,follow_up,rules_only,"The year totals $149,999.99, one cent below the limit."
+CT008-07,CT008,,violation,yes,vendor_year,port:7127|2026,14340000,follow_up,rules_only,The vendor is in the range only when its two IDs are added together.
+CT008-08,CT008,,violation,yes,vendor_year,port:37202|2025,14110000,follow_up,rules_only,The year is in the range once a cancelled payment is taken out.
+CT008-09,CT008,,justified,yes,vendor_year,port:23260|2022,13680000,dismiss,development,A fixed monthly fee rises each year under one agreement and passes through the range.
+CT008-10,CT008,,justified,yes,vendor_year,port:9118|2021,13842000,dismiss,test,"The payments are permit fees to a public agency, set by a published schedule."
+CT008-11,CT008,,justified,yes,vendor_year,port:7281|2023,14430000,dismiss,rules_only,"The Board had approved the agreement, so there was no limit to stay under."
+CT008-12,CT008,,unclear,yes,vendor_year,port:34091|2020,14270000,need_info,test,The descriptions don't show whether the payments are for one job or several.
+CT008-13,CT008,,unclear,yes,vendor_year,port:36715|2025,13980000,need_info,rules_only,"There are no descriptions, so nothing shows what was bought."
+CT008-14,CT008,,near_miss,no,vendor_year,port:30676|2022,,,rules_only,"The year totals $151,000, which is above the range."
+CT008-15,CT008,,near_miss,no,vendor_year,port:3155|2021,,,rules_only,"The year totals exactly $150,000.00, which is at the limit and not below it."
+CT008-16,CT008,,near_miss,no,vendor_year,port:22177|2023,,,rules_only,"The year totals $134,999.99, one cent below the range."
+CT008-17,CT008,,near_miss,no,vendor_year,port:15179|2022,,,rules_only,"The job totals $142,000, but it is spread over two calendar years."
+CT008-18,CT008,,near_miss,no,vendor_year,port:17108|2025,,,rules_only,"A cancelled payment brings the year down from $145,000 to $105,000."
+CT008-19,CT008,,near_miss,no,vendor_year,port:13117|2025,,,rules_only,"One ID is in the range, but the vendor's two IDs together total $162,000."

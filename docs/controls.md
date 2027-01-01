@@ -6,16 +6,17 @@ Flagged records are called **items to review**. The data can't show that anythin
 
 | Control | Looks for | Items in the snapshot | Value |
 |---|---|---|---|
-| CT001 | Possible duplicate payments: exact match | 33 | $374,839 |
-| CT001 | Possible duplicate payments: similar | 182 | $4.3 million |
-| CT002 | Price jumps | 35 | $14,934 |
-| CT003 | Purchase orders dated long after the invoice | 404 | $82.0 million |
-| CT005 | Large early payments to new vendors | 96 | $105.0 million |
-| CT008 | Yearly spending just below the approval limit | 78 | $11.1 million |
+| CT001 | Possible duplicate payments: exact match | 51 | $383,940 |
+| CT001 | Possible duplicate payments: similar | 178 | $3.7 million |
+| CT001 | Possible duplicate payments: posted twice | 82 | $2.5 million |
+| CT002 | Price jumps | 42 | $18,655 |
+| CT003 | Purchase orders dated long after the invoice | 409 | $82.6 million |
+| CT005 | Large early payments to new vendors | 94 | $104.7 million |
+| CT008 | Yearly spending just below the approval limit | 77 | $10.9 million |
 | CT006 | Invoices after an agreement ended | Phase 3 | Phase 3 |
 | CT010 | Spending above an agreement's maximum | Phase 3 | Phase 3 |
 
-That is about 830 items from the first five controls. The counts come from draft rules on the 30 December 2026 snapshot, using the port's main system only. Those drafts left out identical lines, which the cleaned data now keeps, so expect the counts to shift when each control is built. The value is the amount to look at, not money lost.
+That is about 930 items from the first five controls. The counts come from trying the rules on the cleaned 31 December 2026 snapshot, without the city system. The controls aren't built yet, so small shifts are possible. The value is the amount to look at, not money lost.
 
 ## What every control returns
 
@@ -36,21 +37,22 @@ Each control has a base severity of LOW, MEDIUM or HIGH. It goes up one level at
 - **Risk:** the same work is paid for twice.
 - **Exact match:** the same vendor, cleaned invoice number and amount appear in more than one payment, and none of them was cancelled. A cancelled payment is one that nets to zero, because the source's own label is unreliable. **Base severity:** HIGH.
 - **Similar:** a vendor has exactly two invoices for the same total of $1,000 or more, with different numbers and dates no more than 7 days apart. **Base severity:** MEDIUM.
-- **Flags:** the later payment or invoice. **Amount:** the repeated amount.
+- **Posted twice:** one payment ID was posted in full on two dates, so its net is exactly twice its first posting. **Base severity:** MEDIUM, because a reissued check could explain it.
+- **Flags:** the later payment or invoice, or the payment that was posted twice. **Amount:** the repeated amount.
 - **Boundary:** 7 days apart is flagged and 8 isn't. $1,000.00 is flagged and $999.99 isn't.
 - **Why "exactly two":** regular fees repeat many times. Without this rule, the similar match gives about 1,000 items.
-- **To decide when building it:** 70 old payments were posted twice under the same payment ID, with no reversal. This rule doesn't cover them, because it compares different payments.
-- **Near miss:** a payment that was cancelled and issued again.
+- **Near miss:** a payment that was cancelled and issued again, or reversed and posted again.
 - **Could be explained by:** separate jobs at the same price, shown in the descriptions.
 
 ## CT002 Price jumps
 
 - **Risk:** a vendor raises prices without anyone noticing.
 - **Rule:** the unit price is more than 25% above the median of at least 3 earlier purchases of the same item, unit and vendor.
-- **Leaves out:** fuel, because its price follows the market.
+- **Earlier** means paid on an earlier date.
+- **Leaves out:** fuel, because its price follows the market. That means any description mentioning fuel, diesel, gasoline or unleaded.
 - **Flags:** the payment line. **Amount:** (price − earlier median) × quantity. **Base severity:** LOW.
 - **Boundary:** exactly 25% above isn't flagged.
-- **Coverage:** only 741 lines can be tested, because few have an item code. The value is small, so this is mainly a demonstration.
+- **Coverage:** only 872 lines can be tested, because few have an item code. The value is small, so this is mainly a demonstration.
 - **Near miss:** a 20% increase.
 - **Could be explained by:** a different specification under the same item code.
 
@@ -95,7 +97,7 @@ Each control has a base severity of LOW, MEDIUM or HIGH. It goes up one level at
 - **Boundary:** $135,000.00 is flagged and $150,000.00 isn't.
 - **Where the limit comes from:** a [2023 Harbor Department board report](https://kentico.portoflosangeles.org/getmedia/b701710c-cc06-44b8-b087-34fe7a09072e/Item-1_Executive-Office_Revise-the-Contract-Authority-of-the-Executive-Director_Board-Report) describes Charter Section 604(c), which lets the Board delegate contracts worth up to $150,000 a year. This comes from a search summary, so read the report and confirm the current rule before building.
 - **Limits:** the rule applies to contracts, not vendors, and may not follow the calendar year. Expect many ordinary results.
-- **Signal in the data:** 78 vendor-years fall in this band, compared with 62 in the band below and 50 in the band above. That's a small bump, not proof of anything.
+- **Signal in the data:** 77 vendor-years fall in this band, compared with 68 in the band below and 47 in the band above. That's a small bump, not proof of anything.
 - **Near miss:** a yearly total of $151,000.
 - **Could be explained by:** steady spending at a similar level every year.
 

@@ -27,7 +27,7 @@ CI uses the practice set and saved results, so it never downloads the port data 
 | Phase 1 | CT001, CT002, CT003, CT005, CT008 | 65 | 30 |
 | Phase 3 | All seven | 91 | 42 |
 
-Both should be perfect. Any difference is a bug.
+Both should be perfect. Any difference is a bug, in the control or in the answer key. A second, plain version of the rules in `tests/practice_rules.py` already agrees with the key, so a disagreement points to the control.
 
 ### Port data: are the results useful?
 

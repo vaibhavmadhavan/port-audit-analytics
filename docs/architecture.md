@@ -68,7 +68,7 @@ port-audit-analytics/
 │   ├── evals/score.py
 │   └── dashboard/app.py
 ├── data/
-│   ├── practice/               committed: payments, agreements, memos, answer key
+│   ├── practice/               committed: snapshot, answer key, agreements, memos
 │   ├── agreements/             committed: index and extracted terms
 │   │   └── files/              ignored: PDFs
 │   ├── published/              committed: port totals only

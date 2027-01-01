@@ -1,0 +1,2 @@
+# The practice files are checked against recorded hashes, so Git must not change line endings.
+data/practice/** -text

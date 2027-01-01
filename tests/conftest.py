@@ -56,7 +56,7 @@ def save_snapshot(port):
                 writer.writeheader()
                 writer.writerows(line for line in lines if line["fiscal_year"] == year)
             years.append(checkbook_la.describe_file(int(year), path))
-        record = checkbook_la.snapshot_record(years, "Mon, 28 Dec 2026 18:28:28 GMT")
+        record = checkbook_la.snapshot_record(years, downloaded_at="2026-12-31T08:00:00+00:00")
         (port.snapshot / "snapshot.json").write_text(json.dumps(record), encoding="utf-8")
 
     return save

@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: phase 1 in progress, 31 December 2026. The port data is downloaded, cleaned and checked, and its tables are built. No controls are built yet.
+Status: phase 1 in progress, 31 December 2026. The port data is downloaded, cleaned and checked, and the practice set is ready. No controls are built yet.
 
 This version replaces the generated vendor ledger with real payments from the Port of Los Angeles.
 
@@ -51,7 +51,7 @@ No LLM.
 - [x] Restructure the repo into an installable package
 - [x] Download the port data by fiscal year and check it against the source totals
 - [x] Clean it and build the vendor, invoice, payment and purchase order tables
-- [ ] Build the practice set and its answer key
+- [x] Build the practice set and its answer key, for the five phase 1 controls
 - [ ] Rewrite CT001, CT002, CT003, CT005 and CT008
 - [ ] Add run history, severity, amounts and stable item IDs
 - [ ] Add tests, scoring, CI and a README

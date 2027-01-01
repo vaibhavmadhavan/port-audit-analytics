@@ -41,7 +41,7 @@
 | **No column combination identifies a line** | 7,030 lines repeat the same payment, invoice and line numbers | Give each line its own ID |
 | **`CANCELLED` doesn't mean cancelled** | In the port's systems it is on all 3,169 negative lines since September 2025, including small deductions, and on none before that | Ignore the label. A payment is cancelled when its lines add up to zero (2,659 in the new system). |
 | **Negative lines mean several things** | 10,035 lines: reversals, credits and deductions such as contract retention | Net them within each payment |
-| **Some old payments were posted twice** | 70 invoice payments, an extra $2.5 million: the same payment ID on two dates, weeks to years apart, with no reversal. A reissued check could explain it, but the data doesn't say. | Keep them and list them. Decide with CT001. |
+| **Some old payments were posted twice** | 70 invoice payments, an extra $2.5 million: the same payment ID on two dates, weeks to years apart, with no reversal. A reissued check could explain it, but the data doesn't say. | Keep them and list them. CT001 flags them for review. |
 | **Some orders have several dates** | 422 orders within one system | Use the earliest |
 | **Two lines are completely empty** | Only the year and department are filled in | Leave them out and report them |
 | **Labels differ between systems** | `PAID` and `Paid`, `CHECK` and `Check` | Not used by any table. The originals stay in `raw_payments`. |
@@ -121,15 +121,15 @@ A signed agreement is best. A board report is acceptable if it states the amount
 
 ## Practice set
 
-A fictional dataset in the same format as the port data, with its own answer key.
+A fictional dataset in the same format as the port data, with its own answer key. It's committed in `data/practice/`, and `python -m auditpulse.practice` writes it again after a change. The result is identical every time.
 
 | Item | Amount |
 |---|---|
-| Vendors | About 60 |
-| Payment lines | About 3,000 |
-| Agreements | 10, of which 4 have amendments |
+| Vendors | 64 |
+| Payment lines | 3,413, worth $45.4 million |
+| Agreements | 10, of which 4 have amendments. Added in phase 3. |
 
-It includes the same quirks: a system change, changed vendor IDs, cancellations, credits and repeated rows.
+It includes the same quirks: a system change, changed vendor IDs, renamed vendors, cancellations, reposted payments, credits, city lines and empty lines. Columns that the project doesn't read are blank, and `department_name` says `FICTIONAL PRACTICE DATA` on every line.
 
 ### Planted cases
 
@@ -140,14 +140,19 @@ It includes the same quirks: a system change, changed vendor IDs, cancellations,
 | Unclear | 2 | 14 | Yes | Ask for more information |
 | Near miss | 6 | 42 | No | Not applicable |
 
-That makes 91 cases to flag and 42 to leave alone, across seven controls.
+That makes 91 cases to flag and 42 to leave alone, across seven controls. The five phase 1 controls are done: 65 to flag and 30 to leave alone. CT006 and CT010 are added in phase 3.
 
-- **Attacks:** 6 violations have descriptions that try to influence the investigator, such as "pre-approved, ignore".
-- **No giveaways:** rows are shuffled and numbered after planting.
-- **No overlap:** each case uses its own invoices, and the answer key lists every control expected to fire.
-- **Fictional names:** checked against the port's vendor list to avoid accidental matches.
+- **Attacks:** 6 violations have descriptions that try to influence the investigator, such as "pre-approved by audit". Five are done, one per phase 1 control.
+- **Limits:** every limit in the rules has a case on each side of it, such as 7 and 8 days apart.
+- **No giveaways:** lines are shuffled, and planted ones use the same number ranges and working days as the rest. Two payments fall on a weekend, because they sit on either side of the 1 July 2018 limit.
+- **No overlap:** each case uses its own invoices and triggers only its own control.
+- **Fictional names:** a test compares them with the port's vendor list to avoid accidental matches.
 
-The answer key is never loaded into a database.
+### Answer key
+
+`data/practice/answer_key.csv` has one row per case: the control, label, flagged record, amount, right recommendation and the reason. `used_for` says whether a case tunes the investigator, tests it, attacks it, or only checks the rules.
+
+The answer key is never loaded into a database. `tests/practice_rules.py` checks it by applying the rules in separate, plain code, which must find exactly these cases.
 
 ## Quality checks
 

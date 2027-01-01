@@ -1,0 +1,89 @@
+{
+  "source": "Fictional data from auditpulse/practice. Every vendor and payment is invented.",
+  "downloaded_at": "2026-12-31T00:00:00+00:00",
+  "row_count": 3415,
+  "total": "45373070.25",
+  "sha256": "0b8a6d609ba5bf194360adc4e2599f95156fc02f4cc3f88088f2d5f16aa94697",
+  "years": [
+    {
+      "fiscal_year": 2018,
+      "file": "payments_2018.csv",
+      "row_count": 263,
+      "total": "3981212.79",
+      "size_bytes": 84312,
+      "sha256": "a8a5391d0fd00117bbab8c9e5e3841d114cd6e141e912f53f61041a14adefaa1"
+    },
+    {
+      "fiscal_year": 2019,
+      "file": "payments_2019.csv",
+      "row_count": 311,
+      "total": "4516155.38",
+      "size_bytes": 99394,
+      "sha256": "f454247ecc315e22f6487c44bcdbebf519e0e2be9c1676dfdf4fb5dab8fc7082"
+    },
+    {
+      "fiscal_year": 2020,
+      "file": "payments_2020.csv",
+      "row_count": 327,
+      "total": "4494543.09",
+      "size_bytes": 103005,
+      "sha256": "de01e1b60c0767f01a557e0a6bd062b5b4b4c4adf108dcb27d840f3ba3c4a604"
+    },
+    {
+      "fiscal_year": 2021,
+      "file": "payments_2021.csv",
+      "row_count": 364,
+      "total": "5154108.75",
+      "size_bytes": 114858,
+      "sha256": "084726e06f9bd63f7b0e95ade68e61a3d8d0724bfca0cc29bac29885b02ccce7"
+    },
+    {
+      "fiscal_year": 2022,
+      "file": "payments_2022.csv",
+      "row_count": 376,
+      "total": "5082082.99",
+      "size_bytes": 120143,
+      "sha256": "5d8f5c656e908fa3929675f503053425ae694129be377425832d0c8e6b844f4b"
+    },
+    {
+      "fiscal_year": 2023,
+      "file": "payments_2023.csv",
+      "row_count": 372,
+      "total": "5414765.24",
+      "size_bytes": 118608,
+      "sha256": "01ab7fd2d2670fbc6d605a14fe02b67595b13d8e2e9f5541ae235a87dc24dd19"
+    },
+    {
+      "fiscal_year": 2024,
+      "file": "payments_2024.csv",
+      "row_count": 332,
+      "total": "4685792.97",
+      "size_bytes": 105942,
+      "sha256": "8968617d417330c5feb4048f0fccd587a36389cba55f3a588e009c2d1b9a06da"
+    },
+    {
+      "fiscal_year": 2025,
+      "file": "payments_2025.csv",
+      "row_count": 448,
+      "total": "5405099.13",
+      "size_bytes": 146995,
+      "sha256": "f18fcf9146fdba54f40f0848c8357e5777a4f1ba21f3e34ec91b4b6f9c1c12ef"
+    },
+    {
+      "fiscal_year": 2026,
+      "file": "payments_2026.csv",
+      "row_count": 462,
+      "total": "5053834.31",
+      "size_bytes": 151368,
+      "sha256": "f675c2602ea10e2b62b9eca6f8d71d1619aeed0eb3b19656b310f58f11e64fad"
+    },
+    {
+      "fiscal_year": 2027,
+      "file": "payments_2027.csv",
+      "row_count": 160,
+      "total": "1585475.60",
+      "size_bytes": 53545,
+      "sha256": "2b5b6f436ae13e5834cdb844dd69ea7f5926eec63cc9f866aac792287608ecc0"
+    }
+  ]
+}
